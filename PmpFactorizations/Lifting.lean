@@ -44,7 +44,7 @@ theorem exactFactorization3_double_coset_lift
         B
         (C.image (fun c : L => (c : K))) := by
   -- Work by partitioning K into (H, L)-double cosets using the quotient `DoubleCoset.Quotient H L`.
-  let q : K → DoubleCoset.Quotient H L := DoubleCoset.mk H L
+  let q : K → DoubleCoset.Quotient (H : Set K) (L : Set K) := DoubleCoset.mk (H : Set K) (L : Set K)
   -- For each double coset `dc`, pick a representative `x = Quotient.out dc`.
   -- Depending on whether `x⁻¹ H x ≤ L` (Case 2) or `x⁻¹ H x ∩ L = {1}` (Case 1),
   -- construct the local middle factor `B_dc ⊆ H x L`.
@@ -86,7 +86,8 @@ theorem exactFactorization3_double_coset_lift
       intro g hg1 hg2
       by_contra hgne
       let M : Subgroup (conjH x) := Subgroup.comap (conjH x).subtype L
-      have hM_dvd : Fintype.card M ∣ Fintype.card (conjH x) := Subgroup.card_subgroup_dvd_card M
+      have hM_dvd : Fintype.card M ∣ Fintype.card (conjH x) := by
+        simpa [Nat.card_eq_fintype_card] using Subgroup.card_subgroup_dvd_card M
       rw [hconjH_card x] at hM_dvd
       rcases hp.eq_one_or_self_of_dvd _ hM_dvd with h1 | hp'
       · have hsub : Subsingleton M := Fintype.card_le_one_iff_subsingleton.mp (by omega)
@@ -102,17 +103,15 @@ theorem exactFactorization3_double_coset_lift
   -- For Case 2 (`conjH x ≤ L`), pick `u ∈ L` with `conjH x = u H u⁻¹` and set `y = x * u`,
   -- so `y⁻¹ H y = H`, and `Bloc dc = D.image (fun d => y * d)`.
   -- For Case 1 (`¬ conjH x ≤ L`), set `Bloc dc = (Hfin ×ˢ D).image (fun hd => x * hd.1 * hd.2)`.
-  let rep (dc : DoubleCoset.Quotient H L) : K := Quotient.out dc
+  let rep (dc : DoubleCoset.Quotient (H : Set K) (L : Set K)) : K := Quotient.out dc
   have hrep_mem : ∀ dc, q (rep dc) = dc := fun dc => Quotient.out_eq dc
-  let yCase2 (dc : DoubleCoset.Quotient H L) (h2 : conjH (rep dc) ≤ L) : K :=
+  let yCase2 (dc : DoubleCoset.Quotient (H : Set K) (L : Set K)) (h2 : conjH (rep dc) ≤ L) : K :=
     rep dc * (hconj (conjH (rep dc)) h2 (hconjH_card (rep dc))).choose.1
   have hyCase2_norm : ∀ dc (h2 : conjH (rep dc) ≤ L),
       ∀ g : K, (yCase2 dc h2) * g * (yCase2 dc h2)⁻¹ ∈ H ↔ g ∈ H := by
     intro dc h2 g
     set u := (hconj (conjH (rep dc)) h2 (hconjH_card (rep dc))).choose
     have hu := (hconj (conjH (rep dc)) h2 (hconjH_card (rep dc))).choose_spec
-    -- `hu` says: `∀ z, z ∈ conjH x ↔ u⁻¹ * z * u ∈ H`, i.e., `x * z * x⁻¹ ∈ H ↔ u⁻¹ * z * u ∈ H`.
-    -- Apply to `z = u * g * u⁻¹`!
     have hspec := hu (u.1 * g * u.1⁻¹)
     have hlhs : rep dc * (u.1 * g * u.1⁻¹) * (rep dc)⁻¹ =
         (rep dc * u.1) * g * (rep dc * u.1)⁻¹ := by group
@@ -121,12 +120,13 @@ theorem exactFactorization3_double_coset_lift
   have hyCase2_dc : ∀ dc (h2 : conjH (rep dc) ≤ L), q (yCase2 dc h2) = dc := by
     intro dc h2
     rw [← hrep_mem dc]
-    show DoubleCoset.mk H L (rep dc * _) = DoubleCoset.mk H L (rep dc)
+    show DoubleCoset.mk (H : Set K) (L : Set K) (rep dc * _) =
+      DoubleCoset.mk (H : Set K) (L : Set K) (rep dc)
     exact Quotient.sound ⟨1, H.one_mem,
       ((hconj (conjH (rep dc)) h2 (hconjH_card (rep dc))).choose)⁻¹,
       L.inv_mem (hconj (conjH (rep dc)) h2 (hconjH_card (rep dc))).choose.2,
       by group⟩
-  let Bloc (dc : DoubleCoset.Quotient H L) : Finset K :=
+  let Bloc (dc : DoubleCoset.Quotient (H : Set K) (L : Set K)) : Finset K :=
     if h2 : conjH (rep dc) ≤ L then
       D.image (fun d : L => yCase2 dc h2 * (d : K))
     else
@@ -258,18 +258,12 @@ theorem exactFactorization3_double_coset_lift
   · -- SURJECTIVITY
     intro g
     set dc := q g
-    have hq_eq : DoubleCoset.mk H L g = DoubleCoset.mk H L (rep dc) := by
+    have hq_eq : DoubleCoset.mk (H : Set K) (L : Set K) g =
+        DoubleCoset.mk (H : Set K) (L : Set K) (rep dc) := by
       rw [hrep_mem dc]
-    rcases Quotient.exact hq_eq with ⟨h0, hh0H, l0, hl0L, hg_eq⟩
-    -- Note `hg_eq : h0 * g * l0 = rep dc`, wait check direction of `DoubleCoset.setoid`!
-    -- Actually, let's check both directions cleanly: `g = h0⁻¹ * rep dc * l0⁻¹`!
-    -- Wait: in Mathlib `DoubleCoset.rel H L g x` is `∃ h ∈ H, ∃ l ∈ L, g = h * x * l` or `h * g * l = x`?
-    -- Let's avoid relying on the direction by rewriting directly via `DoubleCoset.mk_eq_iff`!
-    -- Wait: let's prove `∃ h ∈ H, ∃ l ∈ L, g = h * rep dc * l` from `q g = q (rep dc)`.
     have hdecomp : ∃ h ∈ H, ∃ l ∈ L, g = h * rep dc * l := by
-      have hmem : g ∈ DoubleCoset.doubleCoset (rep dc) H L := by
-        have h1 : DoubleCoset.mk H L g = DoubleCoset.mk H L (rep dc) := hq_eq
-        exact (DoubleCoset.mk_eq_iff).mp h1
+      have hmem : g ∈ DoubleCoset.doubleCoset (rep dc) (H : Set K) (L : Set K) :=
+        DoubleCoset.mk_eq_iff.mp hq_eq
       rcases DoubleCoset.mem_doubleCoset.mp hmem with ⟨h, hh, l, hl, rfl⟩
       exact ⟨h, hh, l, hl, rfl⟩
     rcases hdecomp with ⟨h0, hh0H, l0, hl0L, rfl⟩
@@ -360,8 +354,9 @@ theorem exactFactorization3_quotient_lift
     have hh_eq : h1 = h2 := hinjH h1 h2 hh1H hh2H hinj.1
     have hc_eq : s cbar1 = s cbar2 := congrArg s hinj.2.2
     have hd_eq : d1 = d2 := by
-      rw [hh_eq, hc_eq] at heq
-      exact mul_right_cancel (mul_left_cancel (by simpa [mul_assoc] using heq))
+      have heq' : h1 * d1 * s cbar1 = h2 * d2 * s cbar2 := heq
+      rw [hh_eq, hc_eq] at heq'
+      exact mul_right_cancel (mul_left_cancel (by simpa [mul_assoc] using heq'))
     exact ⟨hh_eq, hd_eq, hc_eq⟩
   · -- Surjectivity
     intro g
@@ -393,12 +388,12 @@ theorem exactFactorization3_nonconjugate
         (Finset.univ.filter (fun g : K => g ∈ H))
         B
         (Finset.univ.filter (fun g : K => g ∈ L)) := by
-  let B : Finset K := Finset.univ.image (fun dc : DoubleCoset.Quotient H L => Quotient.out dc)
+  let B : Finset K :=
+    Finset.univ.image (fun dc : DoubleCoset.Quotient (H : Set K) (L : Set K) => Quotient.out dc)
   refine ⟨B, ?_⟩
   have htriv : ∀ g h l, h ∈ H → l ∈ L → h * g = g * l → h = 1 := by
     intro g h l hh hl heq
     by_contra hne
-    -- The subgroup `H ∩ g L g⁻¹` is nontrivial, hence equals `H` since `|H| = p` is prime!
     let M : Subgroup H :=
       { carrier := { x | g⁻¹ * x.1 * g ∈ L }
         mul_mem' := fun {a b} ha hb => by
@@ -410,15 +405,18 @@ theorem exactFactorization3_nonconjugate
           show g⁻¹ * a.1⁻¹ * g ∈ L
           have : g⁻¹ * a.1⁻¹ * g = (g⁻¹ * a.1 * g)⁻¹ := by group
           rw [this]; exact L.inv_mem ha }
-    have hM_dvd : Fintype.card M ∣ Fintype.card H := Subgroup.card_subgroup_dvd_card M
+    have hM_dvd : Fintype.card M ∣ Fintype.card H := by
+      simpa [Nat.card_eq_fintype_card] using Subgroup.card_subgroup_dvd_card M
     rw [hH] at hM_dvd
     rcases hp.eq_one_or_self_of_dvd _ hM_dvd with h1 | hp'
     · have hsub : Subsingleton M := Fintype.card_le_one_iff_subsingleton.mp (by omega)
-      have hm : (⟨⟨h, hh⟩, by show g⁻¹ * h * g ∈ L; have : g⁻¹ * h * g = l := by
+      have hgl : g⁻¹ * h * g ∈ L := by
+        have hrel : g⁻¹ * h * g = l := by
           calc g⁻¹ * h * g = g⁻¹ * (h * g) := by group
             _ = g⁻¹ * (g * l) := by rw [heq]
             _ = l := by group
-        rw [this]; exact hl⟩ : M) = 1 := Subsingleton.elim _ _
+        rw [hrel]; exact hl
+      have hm : (⟨⟨h, hh⟩, hgl⟩ : M) = 1 := Subsingleton.elim _ _
       exact hne (congrArg (fun z : M => (z.1 : K)) hm)
     · -- `M = ⊤`, so `g⁻¹ H g ≤ L`. Since `|H| = |L| = p`, `g⁻¹ H g = L`, contradicting `hnonconj`!
       have hMtop : M = ⊤ := Subgroup.eq_top_of_card_eq M (by rw [hp', hH])
@@ -458,11 +456,11 @@ theorem exactFactorization3_nonconjugate
     rcases Finset.mem_image.mp hb2 with ⟨dc2, _, rfl⟩
     have hdc : dc1 = dc2 := by
       rw [← Quotient.out_eq dc1, ← Quotient.out_eq dc2]
-      have h1 : DoubleCoset.mk H L (h1 * Quotient.out dc1 * l1) =
-          DoubleCoset.mk H L (Quotient.out dc1) :=
+      have h1 : DoubleCoset.mk (H : Set K) (L : Set K) (h1 * Quotient.out dc1 * l1) =
+          DoubleCoset.mk (H : Set K) (L : Set K) (Quotient.out dc1) :=
         Quotient.sound ⟨h1⁻¹, H.inv_mem hh1H, l1⁻¹, L.inv_mem hl1L, by group⟩
-      have h2 : DoubleCoset.mk H L (h2 * Quotient.out dc2 * l2) =
-          DoubleCoset.mk H L (Quotient.out dc2) :=
+      have h2 : DoubleCoset.mk (H : Set K) (L : Set K) (h2 * Quotient.out dc2 * l2) =
+          DoubleCoset.mk (H : Set K) (L : Set K) (Quotient.out dc2) :=
         Quotient.sound ⟨h2⁻¹, H.inv_mem hh2H, l2⁻¹, L.inv_mem hl2L, by group⟩
       rw [← h1, ← h2, heq]
     subst hdc
@@ -478,8 +476,8 @@ theorem exactFactorization3_nonconjugate
     have hl_eq : l1 = l2 := mul_left_cancel (a := h1 * Quotient.out dc1) heq
     simp [hl_eq]
   · intro g
-    set dc := DoubleCoset.mk H L g
-    have hmem : g ∈ DoubleCoset.doubleCoset (Quotient.out dc) H L :=
+    set dc := DoubleCoset.mk (H : Set K) (L : Set K) g
+    have hmem : g ∈ DoubleCoset.doubleCoset (Quotient.out dc) (H : Set K) (L : Set K) :=
       DoubleCoset.mk_eq_iff.mp (Quotient.out_eq dc).symm
     rcases DoubleCoset.mem_doubleCoset.mp hmem with ⟨h, hhH, l, hlL, rfl⟩
     refine ⟨(⟨h, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hhH⟩⟩,

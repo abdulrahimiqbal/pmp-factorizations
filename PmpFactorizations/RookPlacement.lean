@@ -68,11 +68,12 @@ lemma line_transversal_bijective {e₁ u : Fin 2 → ZMod p}
       exact he₁ this
     exact Prod.ext (sub_eq_zero.mp hc) hk'
   · exfalso
-    have hu_eq : u = (-(k1 - k2)⁻¹ * (c1 - c2)) • e₁ := by
-      have h1 : (k1 - k2) • u = (-(c1 - c2)) • e₁ := by
-        rw [neg_smul]; exact eq_neg_of_add_eq_zero_right hsub
+    have hu_eq : u = ((k1 - k2)⁻¹ * (c2 - c1)) • e₁ := by
+      have h1 : (k1 - k2) • u = (c2 - c1) • e₁ := by
+        have hneg : -(c1 - c2) = c2 - c1 := by ring
+        rw [← hneg, neg_smul]; exact eq_neg_of_add_eq_zero_right hsub
       have h2 := congrArg (fun z => (k1 - k2)⁻¹ • z) h1
-      simpa [smul_smul, inv_mul_cancel₀ hk, neg_mul] using h2
+      simpa [smul_smul, inv_mul_cancel₀ hk] using h2
     exact hu _ hu_eq
 
 /-- **Index-2 Subgroup Data** for `T ≤ GL(2, ZMod p)`:
@@ -97,17 +98,13 @@ variable (D : Index2Data p T)
 
 lemma mul_t_not_mem {s : T} (hs : s ∈ D.S) : s * D.t ∉ D.S := by
   intro hst
-  have : D.t = s⁻¹ * (s * D.t) := by group
-  rw [this] at D.ht_not_mem
-  exact D.ht_not_mem (D.S.mul_mem (D.S.inv_mem hs) hst)
+  have hrew : D.t = s⁻¹ * (s * D.t) := by group
+  exact D.ht_not_mem (hrew ▸ D.S.mul_mem (D.S.inv_mem hs) hst)
 
 lemma not_mem_mul_not_mem {r1 r2 : T} (h1 : r1 ∉ D.S) (h2 : r2 ∉ D.S) : r1 * r2 ∈ D.S := by
   have hr1 : r1 * D.t⁻¹ ∈ D.S := (D.hindex2 r1).resolve_left h1
   have hr2 : r2 * D.t⁻¹ ∈ D.S := (D.hindex2 r2).resolve_left h2
-  -- Note `t * (r2 * t⁻¹) * t⁻¹ ∈ S`, Wait: we need `t² ∈ S` first!
-  -- Wait: since `t ∉ S`, `(t⁻¹) ∉ S`, so `t⁻¹ * t⁻¹`? Better: `t * t ∈ S` iff `t⁻¹ ∉ S`!
-  -- Actually from `hindex2 t⁻¹`: either `t⁻¹ ∈ S` (impossible since `t ∉ S`) or `t⁻¹ * t⁻¹ ∈ S`!
-  have htinv_not : D.t⁻¹ ∉ D.S := fun h => D.ht_not_mem (by simpa using D.S.inv_mem h)
+  have htinv_not : D.t⁻¹ ∉ D.S := fun h => D.ht_not_mem (inv_inv D.t ▸ D.S.inv_mem h)
   have ht2inv : D.t⁻¹ * D.t⁻¹ ∈ D.S := (D.hindex2 D.t⁻¹).resolve_left htinv_not
   have ht2 : D.t * D.t ∈ D.S := by
     have : D.t * D.t = (D.t⁻¹ * D.t⁻¹)⁻¹ := by group
@@ -175,23 +172,29 @@ theorem index2_rook_factorization
       wOf x = x • D.B2.e₀ ∧
       wOf x + Aff2.act (rOf x)⁻¹ v' = (σ x) • D.B2.e₁ := by
     intro x hS
+    set u := Aff2.act (rOf x)⁻¹ v'
     have hp := hrook x
     simp only [phi, if_pos hS, Prod.mk.injEq] at hp
+    have hp1 : -D.B2.coord₀ u = x := hp.1
+    have hp2 : D.B2.coord₁ u = σ x := hp.2
     have hw : wOf x = x • D.B2.e₀ := if_pos hS
     refine ⟨hw, ?_⟩
-    have hdec := D.B2.decomp (Aff2.act (rOf x)⁻¹ v')
-    rw [hw, ← hdec, ← hp.1, ← hp.2]
-    simp [neg_smul, add_assoc]
+    have hdec := D.B2.decomp u
+    rw [hw, ← hdec, ← hp1, ← hp2]
+    simp [neg_smul]
   have hphi_notS : ∀ x, rOf x ∉ D.S →
       wOf x = (σ x) • D.B2.e₁ ∧
       wOf x + Aff2.act (rOf x)⁻¹ v' = x • D.B2.e₀ := by
     intro x hnS
+    set u := Aff2.act (rOf x)⁻¹ v'
     have hp := hrook x
     simp only [phi, if_neg hnS, Prod.mk.injEq] at hp
+    have hp1 : D.B2.coord₀ u = x := hp.1
+    have hp2 : -D.B2.coord₁ u = σ x := hp.2
     have hw : wOf x = (σ x) • D.B2.e₁ := if_neg hnS
     refine ⟨hw, ?_⟩
-    have hdec := D.B2.decomp (Aff2.act (rOf x)⁻¹ v')
-    rw [hw, ← hdec, ← hp.1, ← hp.2]
+    have hdec := D.B2.decomp u
+    rw [hw, ← hdec, ← hp1, ← hp2]
     simp [neg_smul]
     abel
   -- Note `rOf` is injective (since `D.phi v' (rOf x) = (x, σ x)` has first coord `x`)!

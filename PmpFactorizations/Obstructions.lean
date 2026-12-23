@@ -141,8 +141,10 @@ theorem srg_125_62_31_indep_le_11
       exact_mod_cast hcs
     rw [hcast] at h'
     simpa [Nat.cast_mul, Nat.cast_add] using h'
-  have hk_ge0 : (0 : ℤ) ≤ (I.card : ℤ) := Int.natCast_nonneg _
-  have hfac : 31 * (I.card : ℤ) * ((I.card : ℤ) ^ 2 - 125) ≤ 0 := by linarith
+  have h_int2 : (62 * (I.card : ℤ)) ^ 2 ≤
+      (125 - (I.card : ℤ)) * (31 * (I.card : ℤ) * ((I.card : ℤ) + 1)) := by
+    simpa [Nat.cast_mul] using h_int
+  have hfac : 31 * (I.card : ℤ) * ((I.card : ℤ) ^ 2 - 125) ≤ 0 := by nlinarith
   by_contra hgt
   have hk12 : (12 : ℤ) ≤ (I.card : ℤ) := by omega
   nlinarith
@@ -217,8 +219,9 @@ lemma allTree_spec :
       rw [if_neg hnotle] at ht
       by_cases h1 : lo + 1 == hi
       · rw [if_pos h1] at ht
-        have : x = lo := by have : lo + 1 = hi := by simpa using h1; omega
-        rwa [this]
+        have hlo1 : lo + 1 = hi := beq_iff_eq.mp h1
+        have hxeq : x = lo := by omega
+        rwa [hxeq]
       · rw [if_neg h1] at ht
         have hboth := Bool.and_eq_true_iff.mp ht
         let mid := (lo + hi) / 2
@@ -251,7 +254,7 @@ lemma countTree_eq_card :
       · rw [if_neg hle]
         have hhi : hi = lo + 1 := by omega
         rw [hhi, Nat.Ico_succ_singleton]
-        by_cases hf : f lo = true <;> simp [hf]
+        by_cases hf : f lo = true <;> simp [Finset.filter_singleton, hf]
   | succ k ih =>
       intro lo hi f hlen
       simp only [countTree]
@@ -260,9 +263,9 @@ lemma countTree_eq_card :
       · rw [if_neg hle]
         by_cases h1 : lo + 1 == hi
         · rw [if_pos h1]
-          have hhi : hi = lo + 1 := by simpa using h1
+          have hhi : hi = lo + 1 := (beq_iff_eq.mp h1).symm
           rw [hhi, Nat.Ico_succ_singleton]
-          by_cases hf : f lo = true <;> simp [hf]
+          by_cases hf : f lo = true <;> simp [Finset.filter_singleton, hf]
         · rw [if_neg h1]
           let mid := (lo + hi) / 2
           have hpow : 2 ^ (k + 1) = 2 * 2 ^ k := by ring
@@ -348,12 +351,10 @@ lemma f125IsSqNat_neg (u : ℕ) (hu : u < 125) : f125IsSqNat (f125NegNat u) = f1
 /-- 3-digit additive identity `(y - (x - w)) = -((x - y) - w)` in `(ZMod 5)³`! -/
 lemma f125SubNat_triangle (x y w : Fin 125) :
     f125SubNat y.1 (f125SubNat x.1 w.1) = f125NegNat (f125SubNat (f125SubNat x.1 y.1) w.1) := by
-  -- Prove coordinatewise mod 5 via `ZMod 5`!
-  have hdigit : ∀ a b c : ℕ, a < 5 → b < 5 → c < 5 →
-      (b + 5 - (a + 5 - c) % 5) % 5 = (0 + 5 - ((a + 5 - b) % 5 + 5 - c) % 5) % 5 := by
+  have hdigit : ∀ a b c : Fin 5,
+      (b.1 + 5 - (a.1 + 5 - c.1) % 5) % 5 = (0 + 5 - ((a.1 + 5 - b.1) % 5 + 5 - c.1) % 5) % 5 := by
     decide
   have hx := x.2; have hy := y.2; have hw := w.2
-  -- Extract the 3 base-5 digits of `f125Pack`!
   have hpack_mod : ∀ a0 a1 a2 : ℕ, f125Pack a0 a1 a2 % 5 = a0 % 5 := by
     intro a0 a1 a2; unfold f125Pack; omega
   have hpack_div5 : ∀ a0 a1 a2 : ℕ, (f125Pack a0 a1 a2 / 5) % 5 = a1 % 5 := by
@@ -364,10 +365,9 @@ lemma f125SubNat_triangle (x y w : Fin 125) :
   rw [hpack_mod, hpack_div5, hpack_div25, hpack_mod, hpack_div5, hpack_div25,
     hpack_mod, hpack_div5, hpack_div25]
   dsimp only [f125Pack]
-  rw [hdigit (x.1 % 5) (y.1 % 5) (w.1 % 5) (by omega) (by omega) (by omega),
-    hdigit ((x.1 / 5) % 5) ((y.1 / 5) % 5) ((w.1 / 5) % 5) (by omega) (by omega) (by omega),
-    hdigit (x.1 / 25) (y.1 / 25) (w.1 / 25) (by omega) (by omega) (by omega)]
-  simp
+  rw [hdigit ⟨x.1 % 5, by omega⟩ ⟨y.1 % 5, by omega⟩ ⟨w.1 % 5, by omega⟩,
+    hdigit ⟨(x.1 / 5) % 5, by omega⟩ ⟨(y.1 / 5) % 5, by omega⟩ ⟨(w.1 / 5) % 5, by omega⟩,
+    hdigit ⟨x.1 / 25, by omega⟩ ⟨y.1 / 25, by omega⟩ ⟨w.1 / 25, by omega⟩]
 
 lemma paley125Adj_irrefl (x : Fin 125) : ¬ paley125Adj x x := by
   simp [paley125Adj, f125SubNat_self, f125IsSqNat]
