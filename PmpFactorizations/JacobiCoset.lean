@@ -161,19 +161,20 @@ theorem coset_scaling_rook_placement
         dsimp only [f]; rw [dif_neg hx0, if_neg hx1]
         split_ifs <;> exact mul_ne_zero (Units.ne_zero _) hx0
       refine ⟨hfx_ne0, ?_⟩
-      dsimp only [f]
-      rw [dif_neg hx0, if_neg hx1]
       by_cases huH : Units.mk0 x hx0 ∈ H
-      · rw [if_pos huH]
-        rw [QuotientGroup.eq]
-        have hval : ((Units.mk0 ((m0 : ZMod p) * x) _)⁻¹ * Units.mk0 x hx0 : (ZMod p)ˣ) = m0⁻¹ := by
-          apply Units.ext; simp [mul_comm, mul_assoc, mul_inv_cancel₀ hx0]
+      · have hfx : f x = (m0 : ZMod p) * x := by simp [f, dif_neg hx0, if_neg hx1, huH]
+        have hu_eq : Units.mk0 (f x) hfx_ne0 = m0 * Units.mk0 x hx0 := Units.ext (by simpa using hfx)
+        rw [hu_eq, QuotientGroup.eq]
+        have hval : (m0 * Units.mk0 x hx0)⁻¹ * Units.mk0 x hx0 = m0⁻¹ := by group
         rw [hval]; exact H.inv_mem hm0_H
-      · rw [if_neg huH]
-        rw [QuotientGroup.eq]
-        have hval : ((Units.mk0 ((mCoset (Units.mk0 x hx0 : (ZMod p)ˣ ⧸ H) : ZMod p) * x) _)⁻¹ *
-            Units.mk0 x hx0 : (ZMod p)ˣ) = (mCoset _)⁻¹ := by
-          apply Units.ext; simp [mul_comm, mul_assoc, mul_inv_cancel₀ hx0]
+      · have hfx : f x = (mCoset (Units.mk0 x hx0 : (ZMod p)ˣ ⧸ H) : ZMod p) * x := by
+          simp [f, dif_neg hx0, if_neg hx1, huH]
+        have hu_eq : Units.mk0 (f x) hfx_ne0 =
+            mCoset (Units.mk0 x hx0 : (ZMod p)ˣ ⧸ H) * Units.mk0 x hx0 :=
+          Units.ext (by simpa using hfx)
+        rw [hu_eq, QuotientGroup.eq]
+        have hval : (mCoset (Units.mk0 x hx0 : (ZMod p)ˣ ⧸ H) * Units.mk0 x hx0)⁻¹ *
+            Units.mk0 x hx0 = (mCoset _)⁻¹ := by group
         rw [hval]; exact H.inv_mem (hmCoset_H _)
     by_cases h1 : x1 = 0
     · subst h1
@@ -201,7 +202,7 @@ theorem coset_scaling_rook_placement
     · by_cases h2 : x2 = 0
       · subst h2
         by_cases h11 : x1 = 1
-        · subst h11; simp [f] at heq
+        · subst h11; simp [f] at heq; exact absurd heq.symm m0.ne_zero
         · have hcos := (h_ne0_coset x1 h1 h11).2
           have hfx1 : f x1 = (m0 : ZMod p) := by simpa [f] using heq
           have hx1H : Units.mk0 x1 h1 ∈ H := by
@@ -515,8 +516,8 @@ theorem jacobiSum_norm_sq {ψ χ : (ZMod p)ˣ →* ℂ}
             field_simp [hb0, h1b] at h1; linear_combination h1
           exact hne (by linear_combination -h2)
         refine ⟨?_, by rw [mul_assoc, inv_mul_cancel₀ hb0, mul_one]⟩
-        have hsub : -ab.1 + ab.2 ≠ 0 := fun h0 => hne (by linear_combination -h0)
-        field_simp [hb0, h1b, hden, hsub]
+        rw [eq_mul_inv_iff_mul_eq₀ hden]
+        field_simp [hb0, h1b]
         ring
       have r1 := recover ab1 hab1
       have r2 := recover ab2 hab2
@@ -1100,7 +1101,7 @@ theorem jacobi_sum_coset_hitting
       · intro u hu
         have hlt := (hdlog_ex (Units.mk0 u (Finset.mem_filter.mp hu).2.choose)).choose_spec.1
         exact Finset.mem_range.mpr ((Nat.div_lt_iff_lt_mul h2dpos).mpr (by
-          rw [mul_comm, Nat.mul_div_cancel' h2d_dvd]; exact hlt))
+          rw [Nat.div_mul_cancel h2d_dvd]; exact hlt))
       · intro u1 hu1 u2 hu2 heq
         have h1 := (Finset.mem_filter.mp hu1).2.choose_spec
         have h2 := (Finset.mem_filter.mp hu2).2.choose_spec
@@ -1318,6 +1319,7 @@ theorem jacobi_sum_coset_hitting
           have hj1_lt : j1.1 < 2 * d := j1.2
           have hj2_lt : j2.1 < d := j2.2
           have hn1 : n = 1 := by nlinarith
+          rw [hn1, one_mul] at hsum_z
           exact hj1_ne_inv (Fin.ext (by change j1.1 = 2 * (d - j2.1); omega))
         rw [norm_mul, char_norm_one, one_mul, sum_shift_eq_jacobiSum _ _ hδ0,
           norm_mul, norm_mul, extChar, dif_neg hδ0, char_norm_one,
