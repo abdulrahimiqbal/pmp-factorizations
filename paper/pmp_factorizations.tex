@@ -1,0 +1,836 @@
+\documentclass[11pt,a4paper]{amsart}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage[margin=1in]{geometry}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\GL}{\operatorname{GL}}
+\newcommand{\PGL}{\operatorname{PGL}}
+\newcommand{\SL}{\operatorname{SL}}
+\newcommand{\Aff}{\operatorname{Aff}}
+\newcommand{\QExt}{\mathcal{Q}}
+\newcommand{\norm}{\operatorname{N}}
+\newcommand{\ord}{\operatorname{ord}}
+
+\title[Rook-Placement $(p,m,p)$-Factorizations of Affine Groups]{Rook-Placement Factorizations of Affine Groups,\\
+Jacobi-Sum Thresholds, and Universal $(p,m,p)$-Factorizations\\
+for Sylow Subgroups of Order $p^2$}
+
+\author{Abdul Rahim Iqbal}
+\date{December 2026}
+
+\begin{document}
+
+\begin{abstract}
+Motivated by Kourovka Notebook Problem~19.35 and the recent work of
+Kabenyuk (2026, \texttt{arXiv:2612.34398}) on exact $(p,m,p)$-factorizations
+of finite groups, we introduce a geometric \emph{Index-2 Rook-Placement}
+method for constructing subgroup-anchored exact factorizations $G = H B C$
+of two-dimensional affine groups $G = \F_p^2 \rtimes T$ ($p$ odd prime,
+$T \le \GL_2(\F_p)$, $|H| = |C| = p$, $H \le \F_p^2$ a subgroup).
+Whenever $T$ admits an index-$2$ non-transitive subgroup $S \le T$, any
+$p$-rook placement in a signed coordinate orbit $\Phi(T) \subseteq \F_p^2$
+yields an explicit $(p,|T|,p)$-factorization.
+
+Using quadratic extensions $\F_{p^2}$ and elementary Jacobi sums, we derive
+four main consequences:
+\begin{enumerate}
+  \item \textbf{Full affine Frobenius groups (all odd primes).} For every odd
+  prime $p$, both the transitive Frobenius group $\F_{p^2} \rtimes \F_{p^2}^\times$
+  and its dihedral-projective twin admit explicit closed-form
+  $(p, p^2 - 1, p)$-factorizations via the derangement $\sigma(x) = x + 1$.
+  \item \textbf{Index-$d$ infinite families via Jacobi sums.} For every odd
+  $d \ge 1$ and every prime $p \equiv 1 \pmod{4d}$ satisfying
+  $p - 1 > 2(d - 1) + 2(d - 1)^2 \sqrt{p}$, an explicit four-line
+  coset-scaling permutation gives $(p,(p^2-1)/d,p)$-factorizations for both
+  the cyclic and dihedral-projective index-$d$ norm subgroups. At $d = 3$,
+  combining $p \ge 74$ with certified rook placements for
+  $p \in \{13, 37, 61, 73\}$ resolves every prime $p \equiv 1 \pmod{12}$
+  without exception.
+  \item \textbf{Universal Sylow-$p^2$ factorizations beyond $p \in \{3,5,7\}$.}
+  Combining the shared-orbit reduction for minimal cyclic and
+  dihedral-projective $p'$-subgroups of $\GL_2(\F_p)$ with Burnside--Schur--Zassenhaus
+  normalizer reduction and double-coset lifting, we prove that every finite
+  group $K$ with a Sylow $p$-subgroup of order $p^2$ admits a subgroup-anchored
+  $(p,|K|/p^2,p)$-factorization for every Fermat prime $p = 2^a + 1 > 5$,
+  every Proth prime $p = 3 \cdot 2^a + 1$ and $p = 5 \cdot 2^a + 1$ ($a \ge 2$),
+  every prime $p = d \cdot 2^a + 1$ ($d$ odd, $a \ge 2$) above
+  $\max(59,(2(d-1)^2+1)^2)$, and every prime $p \equiv 1 \pmod 8$ up to $200$
+  together with $p \in \{13, 53\}$, as well as a search-free construction for
+  $\F_7^2 \rtimes Q_{16}$ (Kabenyuk 2021, \S8 Question~1).
+  \item \textbf{Paley(125) obstruction for Problem~1.} In any
+  $(25,31,5)$-factorization $G = A B C$ of $G(\F_{125}, C_{31})$ with
+  $C \subseteq \F_{125}$, a pure-integer Cauchy--Schwarz proof of
+  $\alpha(\mathrm{Paley}(125)) \le 11 < 25$ shows that $A$ cannot lie in a
+  single coset of $\F_{125}$.
+\end{enumerate}
+All core algebraic theorems, the self-contained proof of $\|J(\psi,\chi)\|^2 = p$,
+the lifting lemmas, all finite rook-placement certificates, and the Paley(125)
+obstruction are formally verified in Lean~4 (\texttt{v4.36.0} / Mathlib) with
+zero \texttt{sorry}, zero \texttt{native\_decide}, and standard axioms only.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+
+An \emph{exact factorization} of a finite group $G$ of type $(a_1,\dots,a_k)$
+is a tuple of subsets $A_1,\dots,A_k \subseteq G$ with $|A_i| = a_i$ such that
+every element $g \in G$ has a unique representation $g = a_1 \cdots a_k$ with
+$a_i \in A_i$. Following Bergman~\cite{Bergman}, Hooshmand~\cite{Hooshmand},
+and Kourovka Notebook Problem~19.35~\cite{Kourovka}, a finite group $G$ is
+\emph{multifold-factorizable} if it admits an exact factorization of every
+type $(a_1,\dots,a_k)$ with $a_1 \cdots a_k = |G|$.
+
+In a landmark recent paper~\cite{Kabenyuk2026}, Kabenyuk proved that for the
+odd primes $p = 3$ and $p = 5$, the affine groups $G(\F_{27}, C_{13})$ (order
+$351$) and $G(\F_{125}, C_{31})$ (order $3875$) admit no exact factorizations
+of types $(3,39,3)$ and $(5,155,5)$, respectively, thereby disproving universal
+$(p,m,p)$-factorizability for $p \in \{3,5\}$. Simultaneously, Kabenyuk
+established the minimality of order $351$ for $p=3$ (and stated minimality of
+$3875$ for $p=5$ and the Sylow-$p^2$ result for $p \in \{3,5,7\}$ without
+published proof), and formulated several explicit open problems in~\cite[\S6]{Kabenyuk2026}:
+\begin{itemize}
+  \item \textbf{Problem~1} (\cite[\S6]{Kabenyuk2026}): Does $G(\F_{125}, C_{31})$
+  admit a factorization of type $(25,31,5)$?
+  \item \textbf{Problem~2} (\cite[\S6]{Kabenyuk2026}): Let $p$ be an odd prime
+  and $G = \F_p^2 \rtimes T$ a Frobenius group with $T$ acting transitively on
+  the $p+1$ lines of $\F_p^2$. Does $G$ always admit a factorization of type
+  $(p,|T|,p)$, and can one outer factor always be chosen to be a subgroup?
+  \item \textbf{Universal Sylow-$p^2$ question} (\cite[\S6]{Kabenyuk2026}): For
+  an arbitrary odd prime $p$, does every finite group $K$ with a Sylow
+  $p$-subgroup of order $p^2$ admit a factorization of type $(p,|K|/p^2,p)$
+  with one outer factor a subgroup?
+\end{itemize}
+Earlier, in~\cite[\S8]{Kabenyuk2021}, Kabenyuk had also highlighted the
+specific transitive Frobenius groups $\F_7^2 \rtimes Q_{16}$ (where $Q_{16}$
+is a Sylow $2$-subgroup of $\SL_2(\F_7)$) and $\F_p^2 \rtimes N_{\SL_2(\F_p)}(S)$
+for $p \in \{5,11\}$.
+
+\subsection*{Overview of main results}
+Our central idea is to pass to left cosets $H \backslash G \cong (\F_p^2 / H) \times T$
+for a line subgroup $H = \F_p e_1 \le \F_p^2$ and impose left-$S$-invariance on
+the middle factor $B = S \cdot \{(0,1), (t v', t)\}$ for an index-$2$
+non-transitive subgroup $S \le T$. This collapses the entire non-abelian
+factorization problem into a single combinatorial matching problem on a
+$p \times p$ grid: finding a \emph{$p$-rook placement} inside a signed
+coordinate orbit $\Phi(T) \subseteq \F_p \times \F_p$
+(Theorem~\ref{thm:index2-rook}).
+
+\begin{theorem}[Full affine Frobenius groups, all odd primes]
+\label{thm:full-affine}
+For every odd prime $p$, both the full transitive Frobenius group
+$\F_{p^2} \rtimes \F_{p^2}^\times$ and its dihedral-projective twin
+$\F_{p^2} \rtimes T_{\mathrm{dih}}(\F_p^\times)$ (each of order $p^2(p^2-1)$)
+admit explicit, closed-form exact $(p, p^2-1, p)$-factorizations $G = H B C$
+with $H = \F_p \le \F_{p^2}$ a subgroup of order $p$.
+\end{theorem}
+
+For subgroups $H_N \le \F_p^\times$ of odd index $d = (p-1)/|H_N|$ when
+$p \equiv 1 \pmod 4$, both the cyclic norm subgroup $T_{\mathrm{cyc}}(H_N)$ and
+the dihedral-projective subgroup $T_{\mathrm{dih}}(H_N)$ share the exact same
+index-$2$ non-transitive subgroup $S_0$ and the exact same signed orbit
+$\Phi(T) = \{(x,y) \in \F_p^2 : Q(x,y) \in H_N\}$
+(Theorem~\ref{thm:shared-orbit}). Exploiting the multiplicative symmetry
+$Q(ax, ay) = a^2 Q(x,y)$ under $H_N$ yields an explicit four-line permutation
+$\sigma : \F_p \to \F_p$ whenever $\{m^2 - \delta : m \in H_N\}$ meets every
+coset of $H_N$ in $\F_p^\times$ (Theorem~\ref{thm:coset-scaling}). Bounding
+the coset count via an entirely elementary proof of the Jacobi-sum norm
+identity $\|J(\psi,\chi)\|^2 = p$ gives our main infinite-family theorem.
+
+\begin{theorem}[Jacobi-sum infinite family and complete index-$3$ resolution]
+\label{thm:jacobi-main}
+Let $d \ge 1$ be odd and let $p$ be a prime with $4d \mid (p-1)$. Let
+$H_d \le \F_p^\times$ be the unique subgroup of index $d$, and let
+$\delta \in H_d \setminus H_d^2$ be a non-square.
+\begin{enumerate}
+  \item If
+  \begin{equation}\label{eq:jacobi-thresh}
+    p - 1 \;>\; 2(d - 1) + 2(d - 1)^2 \sqrt{p},
+  \end{equation}
+  then both $\F_{p^2} \rtimes T_{\mathrm{cyc}}(H_d)$ and
+  $\F_{p^2} \rtimes T_{\mathrm{dih}}(H_d)$ admit explicit subgroup-anchored
+  exact $(p, (p^2-1)/d, p)$-factorizations.
+  \item For $d = 3$, condition~\eqref{eq:jacobi-thresh} holds for all
+  $p \ge 74$, and certified rook placements cover all four smaller primes
+  $p \in \{13, 37, 61, 73\}$. Hence for \emph{every} prime
+  $p \equiv 1 \pmod{12}$ without exception, both index-$3$ groups admit
+  subgroup-anchored $(p, (p^2-1)/3, p)$-factorizations.
+\end{enumerate}
+\end{theorem}
+
+For any prime $p \equiv 1 \pmod 4$ with $p \notin \{5, 29\}$, Dickson's
+classification of $p'$-subgroups of $\PGL_2(\F_p)$ implies that every
+minimal transitive $p'$-subgroup of $\GL_2(\F_p)$ is conjugate to either
+$T_{\mathrm{cyc}}(H_2)$ or $T_{\mathrm{dih}}(H_2)$, where
+$H_2 = O_2(\F_p^\times)$ is the Sylow $2$-subgroup of $\F_p^\times$ (of odd
+index $d = (p-1)_{\mathrm{odd}}$). Combining Theorem~\ref{thm:shared-orbit},
+Theorem~\ref{thm:jacobi-main}, Burnside--Schur--Zassenhaus normalizer
+reduction, and double-coset lifting yields:
+
+\begin{theorem}[Universal Sylow-$p^2$ factorizations for new primes and Proth families]
+\label{thm:sylow-p2}
+Let $p$ be a prime in any of the following sets:
+\begin{enumerate}
+  \item any Fermat prime $p = 2^a + 1 > 5$ ($a \ge 2$);
+  \item any Proth prime $p = 3 \cdot 2^a + 1$ ($a \ge 2$) or
+        $p = 5 \cdot 2^a + 1$ ($a \ge 2$);
+  \item any prime $p = d \cdot 2^a + 1$ with $d$ odd, $a \ge 2$, and
+        $p > \max\bigl(59,\; (2(d-1)^2 + 1)^2\bigr)$;
+  \item any prime $p \in \{7, 13, 17, 41, 53, 73, 89, 97, 113, 137, 193, 641\}$
+        (which includes all primes $p \equiv 1 \pmod 8$ below $200$).
+\end{enumerate}
+Then every finite group $K$ with a Sylow $p$-subgroup of order $p^2$ admits an
+exact factorization $K = H B C$ of type $(p, |K|/p^2, p)$ in which $H \le K$ is
+a subgroup of order $p$. Consequently, every finite group $K$ of order $p^2 m$
+with $1 < m < p(p^2 + p + 1)$ admits a $(p, m, p)$-factorization.
+\end{theorem}
+
+Finally, for Kabenyuk's Problem~1 on $G(\F_{125}, C_{31})$:
+
+\begin{theorem}[Paley(125) obstruction for Problem~1]
+\label{thm:problem1}
+In any exact $(25,31,5)$-factorization $G(\F_{125}, C_{31}) = A B C$, the
+right factor $C$ lies in a single coset of $V = (\F_{125}, +)$ (by
+\cite[Lemma~4.1]{Kabenyuk2026}), the middle factor $B$ must be a transversal
+of $V$ in $G$, and the left factor $A$ cannot be contained in any single coset
+of $V$.
+\end{theorem}
+
+\subsection*{Formal verification}
+All algebraic theorems, lifting lemmas, the self-contained proof of
+$\|J(\psi,\chi)\|^2 = p$, all finite rook-placement certificates, and the
+Paley(125) independent-set bound have been formally verified in Lean~4
+(\texttt{v4.36.0} / Mathlib \texttt{v4.36.0}) with zero \texttt{sorry}, zero
+\texttt{native\_decide}, and only the standard axioms
+\texttt{[propext, Classical.choice, Quot.sound]}, alongside an independent
+Python certificate checker at
+\url{https://github.com/abdulrahimiqbal/pmp-factorizations}.
+
+\section{The Index-2 Rook-Placement Factorization Theorem}
+\label{sec:rook}
+
+Let $p$ be a prime, $V = \F_p^2$, and $T \le \GL_2(\F_p)$. Denote elements of
+the affine semidirect product $G = V \rtimes T$ by pairs $(v, r)$ with
+multiplication $(u, r)(v, s) = (u + r v, r s)$.
+
+\begin{theorem}[Index-2 Rook-Placement Theorem]
+\label{thm:index2-rook}
+Let $S \le T$ be a subgroup of index $2$, with coset representative
+$t \in T \setminus S$ (so $S \trianglelefteq T$ and $T = S \sqcup S t$).
+Let $\{e_0, e_1\}$ be a basis of $V = \F_p^2$ such that:
+\begin{itemize}
+  \item $s e_0 \notin \F_p e_1$ for all $s \in S$, and
+  \item $(s t) e_1 \notin \F_p e_1$ for all $s \in S$.
+\end{itemize}
+Fix $v' \in V$. For each $r \in T$, write the unique basis expansion
+$r^{-1} v' = a(r) e_0 + b(r) e_1$, and define the signed coordinate map
+$\Phi_{v'} : T \to \F_p \times \F_p$ by
+\[
+  \Phi_{v'}(r) \;=\;
+  \begin{cases}
+    (-a(r),\; b(r)) & \text{if } r \in S, \\
+    (a(r),\; -b(r)) & \text{if } r \in S t.
+  \end{cases}
+\]
+Suppose there exist a bijection $\sigma : \F_p \to \F_p$ and a witness map
+$x \mapsto r_x \in T$ such that $\Phi_{v'}(r_x) = (x, \sigma(x))$ for every
+$x \in \F_p$. Set $H = \{(c e_1, 1) : c \in \F_p\} \le G$,
+\[
+  B \;=\; \{(0, s) : s \in S\} \;\cup\; \{(s t v', s t) : s \in S\},
+\]
+and $C = \{(r_x w_x, r_x) : x \in \F_p\}$, where
+\[
+  w_x \;=\;
+  \begin{cases}
+    x e_0 & \text{if } r_x \in S, \\
+    \sigma(x) e_1 & \text{if } r_x \in S t.
+  \end{cases}
+\]
+Then $|H| = |C| = p$, $|B| = |T|$, and $G = H B C$ is an exact factorization
+of type $(p, |T|, p)$.
+\end{theorem}
+
+\begin{proof}
+Since $\Phi_{v'}(r_x) = (x, \sigma(x))$, the map $x \mapsto r_x$ is injective,
+so $|C| = p$. Also $|H| = p$ and $|B| = 2|S| = |T|$, whence
+$|H||B||C| = p^2 |T| = |G|$. It therefore suffices to show that every
+$(u, y) \in G$ lies in $H B C$.
+
+First observe the two vector identities for every $x \in \F_p$:
+\begin{itemize}
+  \item If $r_x \in S$, then $a(r_x) = -x$ and $b(r_x) = \sigma(x)$, so
+  $w_x = x e_0$ and $w_x + r_x^{-1} v' = x e_0 + (-x e_0 + \sigma(x) e_1) = \sigma(x) e_1$.
+  \item If $r_x \in S t$, then $a(r_x) = x$ and $b(r_x) = -\sigma(x)$, so
+  $w_x = \sigma(x) e_1$ and $w_x + r_x^{-1} v' = \sigma(x) e_1 + (x e_0 - \sigma(x) e_1) = x e_0$.
+\end{itemize}
+Also note that for each $z \in T$, there is a unique $b_z \in B$ with linear
+part $z$, namely $(0, z)$ if $z \in S$ and $(z v', z)$ if $z \in S t$.
+
+\medskip\noindent\textbf{Case 1: $y \in S$.}
+By hypothesis $y e_0 \notin \F_p e_1$, so $\{e_1, y e_0\}$ is a basis of $V$.
+Write $u = c e_1 + x (y e_0)$ for unique $c, x \in \F_p$, and set
+$z = y r_x^{-1}$. Then $(c e_1, 1) \cdot b_z \cdot (r_x w_x, r_x)$ has linear
+part $z r_x = y$ and vector part:
+\begin{itemize}
+  \item If $r_x \in S$, then $z \in S$, so $b_z = (0, z)$ and the vector part
+  is $c e_1 + y w_x = c e_1 + x (y e_0) = u$.
+  \item If $r_x \in S t$, then $z \in S t$, so $b_z = (z v', z)$ and the
+  vector part is $c e_1 + z v' + y w_x = c e_1 + y(w_x + r_x^{-1} v') = c e_1 + x(y e_0) = u$.
+\end{itemize}
+
+\medskip\noindent\textbf{Case 2: $y \in S t$.}
+By hypothesis $y e_1 \notin \F_p e_1$, so $\{e_1, y e_1\}$ is a basis of $V$.
+Write $u = c e_1 + \tilde{y} (y e_1)$, set $x = \sigma^{-1}(\tilde{y})$ (so
+$\sigma(x) = \tilde{y}$), and set $z = y r_x^{-1}$. Again the product
+$(c e_1, 1) \cdot b_z \cdot (r_x w_x, r_x)$ has linear part $y$ and vector part:
+\begin{itemize}
+  \item If $r_x \in S$, then $z \in S t$, so $b_z = (z v', z)$ and the vector
+  part is $c e_1 + y(w_x + r_x^{-1} v') = c e_1 + \sigma(x)(y e_1) = u$.
+  \item If $r_x \in S t$, then $z \in S$ (since $[T:S]=2$), so $b_z = (0, z)$
+  and the vector part is $c e_1 + y w_x = c e_1 + \sigma(x)(y e_1) = u$.
+\end{itemize}
+Thus $H B C = G$, and the factorization is exact.
+\end{proof}
+
+\begin{remark}
+Because $H$ is a subgroup, inverting $G = H B C$ yields $G = C^{-1} B^{-1} H$,
+putting the subgroup factor on the right (matching Kabenyuk's convention).
+Theorem~\ref{thm:index2-rook} is formalized verbatim as
+\texttt{Index2Data.index2\_rook\_factorization} in \texttt{RookPlacement.lean}.
+\end{remark}
+
+\section{Quadratic-Extension Norm Subgroups and Shared Orbits}
+\label{sec:shared}
+
+Let $p$ be an odd prime and $\delta \in \F_p^\times$ a non-square. Identify
+$\F_{p^2}$ with $\QExt_{p,\delta} = \F_p + \F_p \sqrt{\delta}$ via pairs
+$z = (a, b) \in \F_p^2$, with norm $\norm(a,b) = a^2 - \delta b^2$ and Galois
+conjugation $\overline{(a,b)} = (a, -b)$. Each $z \in \QExt_{p,\delta}^\times$
+acts by left multiplication via the matrix
+\[
+  M_z = \begin{pmatrix} a & \delta b \\ b & a \end{pmatrix} \in \GL_2(\F_p),
+  \qquad \det M_z = \norm(z),
+\]
+and conjugation acts via $J = \operatorname{diag}(1, -1) \in \GL_2(\F_p)$,
+satisfying $J^2 = I$ and $J M_z = M_{\bar{z}} J$.
+
+Let $H_N \le \F_p^\times$ be any subgroup containing a non-square, and write
+$H_N^2 = \{h \in H_N : h \in \F_p^{\times 2}\}$ for its index-$2$ subgroup of
+squares. Define two subgroups of $\GL_2(\F_p)$ of equal order
+$(p+1)|H_N|$:
+\begin{align*}
+  T_{\mathrm{cyc}}(H_N) &\;=\; \bigl\{ M_z : z \in \QExt_{p,\delta}^\times,\; \norm(z) \in H_N \bigr\}, \\
+  T_{\mathrm{dih}}(H_N) &\;=\; \bigl\{ M_z : \norm(z) \in H_N^2 \bigr\}
+    \;\sqcup\; \bigl\{ M_z J : \norm(z) \in H_N \setminus H_N^2 \bigr\}.
+\end{align*}
+Both groups contain the same index-$2$ subgroup
+$S_0 = \{M_z : \norm(z) \in H_N^2\}$.
+
+\begin{theorem}[Shared-Orbit Norm Rook-Placement Theorem]
+\label{thm:shared-orbit}
+Let $p$ be an odd prime, $\delta \in \F_p^\times$ a non-square,
+$H_N \le \F_p^\times$ a subgroup containing a non-square, and
+$z_0 = (u, v) \in \QExt_{p,\delta}$ an element whose norm
+$\norm(z_0) = u^2 - \delta v^2$ is a non-square. Define the anisotropic
+quadratic form
+\[
+  Q_{z_0}(x, y) \;=\; \norm(-x z_0 + y) \;=\; (y - u x)^2 - \delta v^2 x^2.
+\]
+If there exists a bijection $\sigma : \F_p \to \F_p$ such that
+$Q_{z_0}(x, \sigma(x)) \in H_N$ for every $x \in \F_p$, then \emph{both}
+$\F_p^2 \rtimes T_{\mathrm{cyc}}(H_N)$ and
+$\F_p^2 \rtimes T_{\mathrm{dih}}(H_N)$ admit subgroup-anchored exact
+$(p, (p+1)|H_N|, p)$-factorizations with first factor $H = \F_p \cdot (1,0)$.
+\end{theorem}
+
+\begin{proof}
+Set $e_1 = (1,0)$ and $e_0 = (u,v)$. Since $\norm(z_0)$ is a non-square,
+$v \neq 0$, so $\{e_0, e_1\}$ is a basis of $\F_p^2$. For every $M_z \in S_0$,
+$\norm(z) \in H_N^2$ is a square, so $\norm(z z_0) = \norm(z)\norm(z_0)$ is a
+non-square; hence $M_z e_0 \notin \F_p e_1$. Likewise, for every
+$r \in T \setminus S_0$ ($T \in \{T_{\mathrm{cyc}}, T_{\mathrm{dih}}\}$),
+$r e_1 = z$ has non-square norm $\norm(z) \in H_N \setminus H_N^2$, so
+$r e_1 \notin \F_p e_1$.
+
+Set $v' = e_1 = (1,0)$. For each $x \in \F_p$, set
+$w_x = -x z_0 + \sigma(x) \in \QExt_{p,\delta}$, so
+$\norm(w_x) = Q_{z_0}(x, \sigma(x)) \in H_N$:
+\begin{itemize}
+  \item If $\norm(w_x) \in H_N^2$, put $r_x = M_{w_x^{-1}} \in S_0$. Then
+  $r_x^{-1} v' = w_x = (-x) e_0 + \sigma(x) e_1$, giving
+  $\Phi_{v'}(r_x) = (x, \sigma(x))$.
+  \item If $\norm(w_x) \in H_N \setminus H_N^2$, then $\norm(-w_x) = \norm(w_x) \in H_N \setminus H_N^2$.
+  In $T_{\mathrm{cyc}}$, set $r_x = M_{(-w_x)^{-1}} \in T_{\mathrm{cyc}} \setminus S_0$.
+  In $T_{\mathrm{dih}}$, set $r_x = M_{(\overline{-w_x})^{-1}} J \in T_{\mathrm{dih}} \setminus S_0$,
+  so $r_x^{-1} = J M_{\overline{-w_x}} = M_{-w_x} J$. In both groups,
+  $r_x^{-1} v' = -w_x = x e_0 + (-\sigma(x)) e_1$, giving
+  $\Phi_{v'}(r_x) = (x, \sigma(x))$.
+\end{itemize}
+Theorem~\ref{thm:index2-rook} now yields the exact factorization for both groups.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:full-affine}]
+Take $H_N = \F_p^\times$, choose any non-square $\delta \in \F_p^\times$, and
+choose $z_0 \in \QExt_{p,\delta}$ with $\norm(z_0) = \delta$ (which exists by
+pigeonhole on $\{a^2\}$ and $\{\delta + \delta b^2\}$, each of size
+$(p+1)/2$). Take the explicit derangement $\sigma(x) = x + 1$. For every
+$x \in \F_p$, the pair $(x, x+1)$ is nonzero, so $-x z_0 + (x+1) \neq 0$,
+whence $Q_{z_0}(x, x+1) \in \F_p^\times = H_N$. Apply
+Theorem~\ref{thm:shared-orbit}.
+\end{proof}
+
+\section{Coset-Scaling Bijections and Elementary Jacobi-Sum Thresholds}
+\label{sec:jacobi}
+
+When $p \equiv 1 \pmod 4$, $-1$ is a square in $\F_p^\times$, so for any
+non-square $\delta \in H_N \setminus H_N^2$, the choice $z_0 = (0, 1) = \sqrt{\delta}$
+has non-square norm $\norm(z_0) = -\delta$, and the quadratic form becomes
+purely diagonal:
+\[
+  Q_{z_0}(x, y) \;=\; y^2 - \delta x^2.
+\]
+Moreover, $Q_{z_0}$ is homogeneous of degree $2$: $Q_{z_0}(a x, a y) = a^2 Q_{z_0}(x, y)$.
+This multiplicative symmetry reduces finding a $p$-rook placement to hitting
+only $d$ cosets.
+
+\begin{theorem}[Explicit Four-Line Coset-Scaling Bijection]
+\label{thm:coset-scaling}
+Let $p \equiv 1 \pmod 4$ be prime, $H \le \F_p^\times$ a subgroup of odd index
+$d = (p-1)/|H|$, and $\delta \in H \setminus H^2$ a non-square. Suppose that
+for every coset $C \in \F_p^\times / H$, there exists $m_C \in H$ such that
+$m_C^2 - \delta \in C$. Define $\sigma : \F_p \to \F_p$ by
+\[
+  \sigma(x) \;=\;
+  \begin{cases}
+    m_H & \text{if } x = 0, \\
+    0 & \text{if } x = 1, \\
+    m_H \cdot x & \text{if } x \in H \setminus \{1\}, \\
+    m_{C^{-2}} \cdot x & \text{if } x \in C \in (\F_p^\times / H) \setminus \{H\}.
+  \end{cases}
+\]
+Then $\sigma$ is a bijection $\F_p \to \F_p$ and
+$\sigma(x)^2 - \delta x^2 \in H$ for every $x \in \F_p$.
+\end{theorem}
+
+\begin{proof}
+Since $m_C \in H$ for every coset $C$, multiplication by $m_{C^{-2}}$ permutes
+each non-identity coset $C \neq H$ bijectively onto itself. On $\{0\} \cup H$,
+$0 \mapsto m_H$, $1 \mapsto 0$, and $H \setminus \{1\}$ maps bijectively onto
+$H \setminus \{m_H\}$; hence $\sigma$ is a bijection on $\F_p$. For the norm
+condition:
+\begin{itemize}
+  \item At $x = 0$: $\sigma(0)^2 - 0 = m_H^2 \in H$.
+  \item At $x = 1$: $0 - \delta = -\delta \in H$ (since $(-1)^2 = 1 \in H$ and
+  $d$ is odd imply $-1 \in H$).
+  \item At $x \in H \setminus \{1\}$:
+  $(m_H x)^2 - \delta x^2 = x^2(m_H^2 - \delta) \in H \cdot H = H$.
+  \item At $x \in C \neq H$:
+  $(m_{C^{-2}} x)^2 - \delta x^2 = x^2(m_{C^{-2}}^2 - \delta) \in C^2 \cdot C^{-2} = H$. \qedhere
+\end{itemize}
+\end{proof}
+
+To guarantee the coset-hitting hypothesis of Theorem~\ref{thm:coset-scaling}
+for all sufficiently large $p$, we use only the elementary Jacobi-sum norm
+identity (proved directly without Gauss sums or additive characters).
+
+\begin{lemma}[Elementary Jacobi-Sum Norm Identity]
+\label{lem:jacobi-norm}
+Let $p$ be a prime and let $\psi, \chi : \F_p^\times \to \C^\times$ be
+nontrivial multiplicative characters with $\psi \chi \neq 1$ (extended by
+$\psi(0) = \chi(0) = 0$). Then the Jacobi sum
+$J(\psi,\chi) = \sum_{a \in \F_p} \psi(a)\chi(1-a)$ satisfies
+$|J(\psi,\chi)|^2 = p$.
+\end{lemma}
+
+\begin{proof}
+Let $S = \F_p \setminus \{0, 1\}$, so $|S| = p - 2$. Expanding
+$|J(\psi,\chi)|^2 = J(\psi,\chi)\overline{J(\psi,\chi)}$ over $S \times S$
+and splitting into diagonal ($a = b$) and off-diagonal ($a \neq b$) pairs:
+\[
+  |J(\psi,\chi)|^2
+  = (p - 2) + \sum_{\substack{a, b \in S \\ a \neq b}}
+    \psi(a b^{-1})\chi\bigl((1-a)(1-b)^{-1}\bigr).
+\]
+The map $(a, b) \mapsto \bigl(a b^{-1}, (1-a)(1-b)^{-1}\bigr)$ is a bijection
+from $\{(a,b) \in S^2 : a \neq b\}$ onto $\{(u,v) \in S^2 : u \neq v\}$, with
+explicit inverse $b = (v - 1)(v - u)^{-1}$, $a = u b$. Hence
+\[
+  |J(\psi,\chi)|^2
+  = (p - 2) + \Bigl(\sum_{u \in S} \psi(u)\Bigr)\Bigl(\sum_{v \in S} \chi(v)\Bigr)
+    - \sum_{u \in S} (\psi\chi)(u)
+  = (p - 2) + (-1)(-1) - (-1) = p,
+\]
+since $\sum_{u \in S} \tau(u) = \bigl(\sum_{u \in \F_p^\times} \tau(u)\bigr) - \tau(1) = -1$
+for every nontrivial character $\tau \in \{\psi, \chi, \psi\chi\}$.
+\end{proof}
+
+\begin{proposition}[Jacobi-Sum Coset-Hitting Threshold]
+\label{prop:jacobi-hit}
+Let $d \ge 1$ be odd, $p$ a prime with $4d \mid (p-1)$, $H \le \F_p^\times$
+the subgroup of index $d$, and $\delta \in H \setminus H^2$. For every
+$c \in \F_p^\times$, let $N(c) = \#\{u \in H^2 : u - \delta \in c H\}$. Then
+\[
+  \bigl|2 d^2 N(c) - (p - 1)\bigr| \;\le\; 2(d - 1) + 2(d - 1)^2 \sqrt{p}.
+\]
+In particular, whenever $p - 1 > 2(d - 1) + 2(d - 1)^2 \sqrt{p}$, there exists
+$m \in H$ with $m^2 - \delta \in c H$ for every coset $c H$.
+\end{proposition}
+
+\begin{proof}
+Since $d$ is odd and $2d \mid (p-1)$, the subgroup $H^2 = \{m^2 : m \in H\}$
+has index $2d$ in $\F_p^\times$. By character orthogonality on the cyclic group
+$\F_p^\times$, summing over the $2d$ characters $\psi$ trivial on $H^2$ and the
+$d$ characters $\chi$ trivial on $H$:
+\[
+  2 d^2 N(c) \;=\; \sum_{\chi|_H = 1} \overline{\chi}(c) \sum_{\psi|_{H^2} = 1}
+    \sum_{u \in \F_p} \psi(u)\chi(u - \delta).
+\]
+\begin{itemize}
+  \item For $\chi = 1$: reversing the order of summation gives
+  $2d \cdot \#\{u \in H^2 : u \neq \delta\}$. Because $\delta \notin H^2$
+  (as $\delta$ is a non-square), every $u \in H^2$ satisfies $u \neq \delta$,
+  so the $\chi = 1$ contribution equals $2d \cdot |H^2| = p - 1$ exactly.
+  \item For each of the $d - 1$ nontrivial characters $\chi \neq 1$:
+  \begin{itemize}
+    \item $\psi = 1$ contributes
+    $\sum_{u \in \F_p^\times} \chi(u - \delta) = -\chi(-\delta)$, of modulus $1$;
+    \item the unique character $\psi = \chi^{-1}$ (which is trivial on
+    $H^2 \le H$) contributes
+    $\sum_{u \in \F_p^\times} \chi(1 - \delta u^{-1}) = \sum_{w \neq 1} \chi(w) = -1$,
+    of modulus $1$;
+    \item each of the remaining $2d - 2$ characters $\psi \notin \{1, \chi^{-1}\}$
+    satisfies $\psi \neq 1$, $\chi \neq 1$, $\psi\chi \neq 1$, and substituting
+    $u = \delta a$ gives
+    $\sum_{u \in \F_p} \psi(u)\chi(u-\delta) = \psi(\delta)\chi(-\delta) J(\psi,\chi)$,
+    whose modulus is $\sqrt{p}$ by Lemma~\ref{lem:jacobi-norm}.
+  \end{itemize}
+\end{itemize}
+By the triangle inequality, the total error across all $d - 1$ nontrivial
+characters $\chi$ is at most
+$(d - 1)\bigl(1 + 1 + (2d - 2)\sqrt{p}\bigr) = 2(d - 1) + 2(d - 1)^2 \sqrt{p}$.
+Since $u \in H^2$ implies $u = m^2$ for some $m \in H$, $N(c) > 0$ yields the
+desired witness $m \in H$.
+\end{proof}
+
+Table~\ref{tab:thresholds} lists the exact prime thresholds $p_0(d)$ implied
+by Proposition~\ref{prop:jacobi-hit}.
+
+\begin{table}[ht]
+\centering
+\caption{Exact elementary Jacobi-sum thresholds $p_0(d)$ from
+Proposition~\ref{prop:jacobi-hit} and certified closures.}
+\label{tab:thresholds}
+\begin{tabular}{@{}rrrrl@{}}
+\toprule
+Index $d$ & $2(d-1)$ & $2(d-1)^2$ & Threshold $p_0(d)$ & Certified below $p_0(d)$ \\
+\midrule
+$1$ & $0$ & $0$ & $2$ & All odd primes (Theorem~\ref{thm:full-affine}) \\
+$3$ & $4$ & $8$ & $74$ & $p \in \{13, 37, 61, 73\}$ (all $p \equiv 1 \pmod{12}$ closed!) \\
+$5$ & $8$ & $32$ & $1042$ & $p \in \{41, 641\}$ (all Proth $5 \cdot 2^a + 1$ closed!) \\
+$7$ & $12$ & $72$ & $5210$ & $p = 113$ certified \\
+$9$ & $16$ & $128$ & $16418$ & $p = 73$ certified \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{proof}[Proof of Theorem~\ref{thm:jacobi-main}]
+Part~(1) follows immediately from Proposition~\ref{prop:jacobi-hit},
+Theorem~\ref{thm:coset-scaling}, and Theorem~\ref{thm:shared-orbit} with
+$z_0 = (0,1)$. For Part~(2), at $d = 3$ condition~\eqref{eq:jacobi-thresh}
+becomes $p - 1 > 4 + 8\sqrt{p}$, which holds for all $p \ge 74$ (since
+$(\sqrt{p} - 4)^2 > 21$). The only primes $p < 74$ satisfying
+$p \equiv 1 \pmod{12}$ are $p \in \{13, 37, 61, 73\}$, each of which has a
+kernel-verified rook placement (Table~\ref{tab:certs}; formal theorem
+\texttt{all\_primes\_1\_mod\_12\_index3}).
+\end{proof}
+
+\section{Universal Sylow-$p^2$ Factorizations and $Q_{16}$}
+\label{sec:sylow}
+
+We now connect Theorem~\ref{thm:shared-orbit} and Theorem~\ref{thm:jacobi-main}
+to arbitrary finite groups $K$ whose Sylow $p$-subgroup has order $p^2$.
+
+\begin{proposition}[Normalizer Reduction to Minimal Transitive $p'$-Subgroups]
+\label{prop:sylow-red}
+Let $p$ be an odd prime. Suppose that for every minimal $p'$-subgroup
+$T \le \GL_2(\F_p)$ acting transitively on the $p + 1$ lines of $\F_p^2$, the
+affine group $\F_p^2 \rtimes T$ admits a subgroup-anchored exact
+$(p, |T|, p)$-factorization. Then every finite group $K$ with a Sylow
+$p$-subgroup $P$ of order $p^2$ admits a subgroup-anchored exact
+$(p, |K|/p^2, p)$-factorization.
+\end{proposition}
+
+\begin{proof}
+If $P \cong C_{p^2}$ or if $P \cong C_p^2$ has two subgroups of order $p$ that
+are not conjugate in $K$, then $K$ admits a subgroup-anchored
+$(p, |K|/p^2, p)$-factorization by the elementary constructions of
+\cite[\S5.2]{Kabenyuk2026} (formalized in \texttt{Lifting.lean}).
+
+Assume now that $P \cong C_p^2$ and all $p+1$ subgroups of order $p$ in $P$
+are conjugate in $K$. Set $N = N_K(P)$ and $E = C_K(P) \trianglelefteq N$.
+For any $H_1, H_2 \le P$ of order $p$ with $g H_1 g^{-1} = H_2$, both $P$ and
+$g P g^{-1}$ are Sylow $p$-subgroups of $C_K(H_2)$, so some $c \in C_K(H_2)$
+satisfies $c g \in N$ and $(cg) H_1 (cg)^{-1} = H_2$. Thus $R := N / E \hookrightarrow \GL_2(\F_p)$
+is a $p'$-group (as $P \le E$ is a Sylow $p$-subgroup of $K$) acting
+transitively on the $p+1$ lines of $P \cong \F_p^2$.
+
+Choose a minimal transitive subgroup $T \le R$, and let $M \le N$ be the full
+preimage of $T$ under $N \to N/E = R$. Since $P \le Z(E)$ is a central Sylow
+$p$-subgroup of $E$, Schur--Zassenhaus gives a direct decomposition
+$E = P \times U$ where $U = O_{p'}(E)$ is the unique Hall $p'$-subgroup of
+$E$, hence characteristic in $E$ and normal in $M$. In the quotient
+$\overline{M} = M / U$, the normal Sylow $p$-subgroup $P U / U \cong P$ has
+coprime-order quotient $\overline{M} / (P U / U) \cong M / E \cong T$; a
+second application of Schur--Zassenhaus gives $\overline{M} \cong \F_p^2 \rtimes T$.
+
+By hypothesis, $\overline{M}$ admits an exact factorization
+$\overline{M} = \overline{H}\,\overline{D}\,\overline{C}$ with
+$\overline{H} \le P U / U$ of order $p$. Since the projection $\pi : M \to \overline{M}$
+maps $P$ isomorphically onto $P U / U$, the Quotient Pullback Lemma
+(\texttt{exactFactorization3\_quotient\_lift}) lifts this to an exact
+factorization $M = H D C$ with $H \le P$ of order $p$. Finally, because $P$ is
+the unique Sylow $p$-subgroup of $M$ and $T$ acts transitively on its lines,
+all subgroups of order $p$ in $M$ are conjugate in $M$; Kabenyuk's Double-Coset
+Lifting Lemma (\texttt{exactFactorization3\_double\_coset\_lift}) therefore
+lifts $M = H D C$ to $K = H B C$.
+\end{proof}
+
+\begin{proposition}[Classification of Minimal Transitive $p'$-Subgroups for $p \equiv 1 \pmod 4$]
+\label{prop:dickson}
+Let $p \equiv 1 \pmod 4$ be a prime with $p \notin \{5, 29\}$, and let
+$H_2 = O_2(\F_p^\times)$ be the Sylow $2$-subgroup of $\F_p^\times$ (of order
+$2^{v_2(p-1)}$ and odd index $d = (p-1)_{\mathrm{odd}}$). Then every minimal
+$p'$-subgroup $T \le \GL_2(\F_p)$ acting transitively on the $p+1$ lines of
+$\F_p^2$ is conjugate in $\GL_2(\F_p)$ to either $T_{\mathrm{cyc}}(H_2)$ or
+$T_{\mathrm{dih}}(H_2)$.
+\end{proposition}
+
+\begin{proof}
+Let $\overline{T}$ be the image of $T$ in $\PGL_2(\F_p)$. Since
+$p \equiv 1 \pmod 4$ and $p \notin \{5, 29\}$, $p + 1 \equiv 2 \pmod 4$ does
+not divide $12, 24,$ or $60$, so $\overline{T}$ cannot be isomorphic to a
+subgroup of $A_4, S_4,$ or $A_5$. By Dickson's classification of $p'$-subgroups
+of $\PGL_2(\F_p)$ (see e.g.~\cite{Dickson,Huppert}), $\overline{T}$ must lie
+either in a split Cartan normalizer $D_{2(p-1)}$ (which fixes a pair of lines,
+contradicting transitivity) or in a non-split Cartan normalizer
+$D_{2(p+1)} = \langle c, \tau \mid c^{p+1} = \tau^2 = 1,\, \tau c \tau = c^{-1}\rangle$,
+the projective image of $N_{\GL_2(\F_p)}(\F_{p^2}^\times) = \F_{p^2}^\times \rtimes \langle \mathrm{Frob} \rangle$.
+
+Since $\langle c \rangle$ acts regularly on the $p+1$ lines, transitivity
+forces $(p+1) \mid |\overline{T}|$, so $\overline{T}$ contains either
+$\langle c \rangle \cong C_{p+1}$ or an index-$2$ dihedral subgroup of
+$D_{2(p+1)}$. Because $\tau = \mathrm{Frob}$ fixes the line $\F_p \cdot 1$, the
+subgroup $\langle c^2, \tau \rangle$ has two orbits of size $(p+1)/2$, leaving
+only $\langle c \rangle \cong C_{p+1}$ and $\langle c^2, c\tau \rangle \cong D_{p+1}$.
+\begin{itemize}
+  \item If $\overline{T} \ge \langle c \rangle$, pick $g \in T \cap \F_{p^2}^\times$
+  projecting to $c$. Then $g$ is a non-square in $\F_{p^2}^\times$, so
+  $g^{p+1} = \norm(g)$ is a non-square in $\F_p^\times$. Setting $u = (p-1)_{\mathrm{odd}}$,
+  $g^u \in T$ generates the unique subgroup $T_{\mathrm{cyc}}(H_2)$ of order
+  $2^{v_2(p-1)}(p+1)$.
+  \item If $\overline{T} = \langle c^2, c\tau \rangle$, then
+  $T \cap \F_{p^2}^\times$ contains the unique subgroup $C_{(p+1)/2} \le \ker \norm$
+  (obtained by raising a preimage of $c^2$ to the $(p-1)$-th power, as
+  $\gcd((p+1)/2, p-1) = 1$). Any preimage $\sigma \in T$ of $c\tau$ has the
+  form $\sigma(z) = \alpha \bar{z}$ with $\alpha \in \F_{p^2}^\times$ a
+  non-square, so $\sigma^2 = \norm(\alpha) I$ with $\norm(\alpha)$ a non-square
+  in $\F_p^\times$. Setting $\sigma_0 = \sigma^u \in T$ ($u = (p-1)_{\mathrm{odd}}$),
+  we have $\sigma_0(z) = \alpha_0 \bar{z}$ with $\norm(\alpha_0) = \norm(\alpha)^u$
+  generating $H_2$. Thus $\langle C_{(p+1)/2}, H_2, \sigma_0 \rangle$ has order
+  $2^{v_2(p-1)}(p+1)$ and coincides with $T_{\mathrm{dih}}(H_2)$ (up to
+  conjugation in $N_{\GL_2}(\F_{p^2}^\times)$).
+\end{itemize}
+By minimality of $T$, $T$ is conjugate to $T_{\mathrm{cyc}}(H_2)$ or
+$T_{\mathrm{dih}}(H_2)$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:sylow-p2}]
+For $p = 7$, the minimal transitive $7'$-subgroups of $\GL_2(\F_7)$ are
+$C_{16}$ and $Q_{16}$ (note that $2 \cdot S_4$ contains $Q_{16}$ as a Sylow
+$2$-subgroup); both are certified directly in Lean~4 via
+Theorem~\ref{thm:index2-rook} (\texttt{cert\_p7\_Q16}, \texttt{cert\_p7\_C16}),
+also providing the first published search-free proof for Kabenyuk's 2021
+Question~1 ($\F_7^2 \rtimes Q_{16}$).
+
+For every prime $p \equiv 1 \pmod 4$ with $p \notin \{5, 29\}$,
+Propositions~\ref{prop:sylow-red} and~\ref{prop:dickson} reduce the universal
+Sylow-$p^2$ theorem to certifying both $T_{\mathrm{cyc}}(H_2)$ and
+$T_{\mathrm{dih}}(H_2)$, where $H_2 = O_2(\F_p^\times)$ has odd index
+$d = (p-1)_{\mathrm{odd}}$:
+\begin{itemize}
+  \item Fermat primes $p = 2^a + 1 > 5$ have $d = 1$ ($H_2 = \F_p^\times$),
+  covered by Theorem~\ref{thm:full-affine}.
+  \item Proth primes $p = 3 \cdot 2^a + 1$ ($a \ge 2$) have $d = 3$ and
+  $p \equiv 1 \pmod{12}$, covered for all $a \ge 2$ by
+  Theorem~\ref{thm:jacobi-main}(2) (\texttt{all\_proth3\_primes\_factorization}).
+  \item Proth primes $p = 5 \cdot 2^a + 1$ ($a \ge 2$) have $d = 5$; for
+  $2 \le a \le 7$, only $a = 3$ ($p = 41$) and $a = 7$ ($p = 641$) are prime,
+  both certified in Lean~4 (\texttt{cert\_sylow\_p41},
+  \texttt{cert\_proth5\_p641}, the latter via the $5$-element coset-scaling
+  witness $m \in \{31, 2, 1, 10, 4\} \subseteq H_2$ for $\delta = 243$), while
+  $a \ge 8$ gives $p \ge 1281 > 1042$, covered by
+  Theorem~\ref{thm:jacobi-main}(1) (\texttt{all\_proth5\_primes\_factorization}).
+  \item General $p = d \cdot 2^a + 1$ ($d$ odd, $a \ge 2$) with
+  $p > \max(59, (2(d-1)^2 + 1)^2)$ satisfies~\eqref{eq:jacobi-thresh} and
+  $p \notin \{5,29\}$, covered by Theorem~\ref{thm:jacobi-main}(1).
+  \item The individual primes $p \in \{13, 17, 41, 53, 73, 89, 97, 113, 137, 193\}$
+  are all kernel-certified in \texttt{CertifiedPrimes.lean} (Table~\ref{tab:certs}).
+\end{itemize}
+Finally, for any finite group $K$ of order $p^2 m$ admitting no
+$(p, m, p)$-factorization, its Sylow $p$-subgroup $P$ cannot have order $p^2$
+(hence $|P| \ge p^3$), and Kabenyuk's lower bound
+$|K| \ge |P|(|P|-1)/(p-1) \ge p^3(p^2+p+1)$ (\cite[\S5.2]{Kabenyuk2026})
+forces $m \ge p(p^2+p+1)$.
+\end{proof}
+
+\begin{table}[ht]
+\centering
+\caption{Summary of Lean-4 kernel-verified rook-placement certificates
+(zero \texttt{native\_decide}). Every entry simultaneously certifies both
+$T_{\mathrm{cyc}}$ and $T_{\mathrm{dih}}$ (or $Q_{16}, C_{16}$ at $p=7$).}
+\label{tab:certs}
+\begin{tabular}{@{}rrrrrrl@{}}
+\toprule
+Prime $p$ & Index $d$ & $|H|$ & $\delta$ & $(u, v)$ & Group order $p^2|T|$ & Lean 4 theorem \\
+\midrule
+$7$ & --- & --- & --- & $(1,3)$ & $784$ & \texttt{cert\_p7\_Q16}, \texttt{cert\_p7\_C16} \\
+$13$ & $3$ & $4$ & $8$ & $(1,2)$ & $9{,}464$ & \texttt{cert\_sylow\_p13} \\
+$17$ & $1$ & $16$ & $3$ & $(0,1)$ & $83{,}232$ & \texttt{cert\_sylow\_p17} \\
+$37$ & $3$ & $12$ & $8$ & $(0,1)$ & $624{,}264$ & \texttt{cert\_d3\_p37} \\
+$41$ & $5$ & $8$ & $27$ & $(0,1)$ & $564{,}816$ & \texttt{cert\_sylow\_p41} \\
+$53$ & $13$ & $4$ & $30$ & $(1,17)$ & $606{,}744$ & \texttt{cert\_sylow\_p53} \\
+$61$ & $3$ & $20$ & $8$ & $(0,1)$ & $4{,}614{,}040$ & \texttt{cert\_d3\_p61} \\
+$73$ & $9$ & $8$ & $10$ & $(0,1)$ & $3{,}154{,}768$ & \texttt{cert\_sylow\_p73}, \texttt{cert\_d3\_p73} \\
+$89$ & $11$ & $8$ & $37$ & $(0,1)$ & $5{,}703{,}120$ & \texttt{cert\_sylow\_p89} \\
+$97$ & $3$ & $32$ & $28$ & $(0,1)$ & $29{,}506{,}624$ & \texttt{cert\_sylow\_p97} \\
+$113$ & $7$ & $16$ & $40$ & $(0,1)$ & $23{,}290{,}208$ & \texttt{cert\_sylow\_p113} \\
+$137$ & $17$ & $8$ & $127$ & $(0,1)$ & $20{,}720{,}736$ & \texttt{cert\_sylow\_p137} \\
+$193$ & $3$ & $64$ & $125$ & $(0,1)$ & $462{,}453{,}376$ & \texttt{cert\_sylow\_p193} \\
+$641$ & $5$ & $128$ & $243$ & $(0,1)$ & $33{,}767{,}524{,}608$ & \texttt{cert\_proth5\_p641} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Paley(125) Obstruction for Problem~1}
+\label{sec:problem1}
+
+Let $G = G(\F_{125}, C_{31}) = V \rtimes T$ be the group of order $3875$ in
+Kabenyuk's Problem~1~\cite[\S6]{Kabenyuk2026}, where $V = (\F_{125}, +)$ and
+$T = C_{31} \le \F_{125}^\times$ is the subgroup of $4$-th powers.
+
+\begin{proof}[Proof of Theorem~\ref{thm:problem1}]
+Suppose $G = A B C$ is an exact factorization with $|A| = 25$, $|B| = 31$, and
+$|C| = 5$. Then $G = (AB) C$ is an exact factorization with right factor $C$ of
+size $5$, so by~\cite[Lemma~4.1]{Kabenyuk2026}, $C$ lies in a single coset of
+$V$. Translating $C \mapsto C c_0^{-1}$, we may assume $C \subseteq V$.
+
+\medskip\noindent\textbf{Step 1: $B$ is a transversal of $V$.}
+For each $t \in T$, let $\alpha(t) = |A \cap V t|$ and $\beta(t) = |B \cap V t|$.
+Since $C \subseteq V$ has size $5$, projecting $A B C = G$ onto $G / V \cong T$
+gives the group-ring identity
+\[
+  \Bigl(\sum_{t \in T} \alpha(t) t\Bigr)\Bigl(\sum_{t \in T} \beta(t) t\Bigr)
+  \;=\; 25 \sum_{t \in T} t \qquad \text{in } \Z[C_{31}].
+\]
+Evaluating at any nontrivial character $\chi \neq 1$ of $C_{31}$ gives
+$\chi(\alpha)\chi(\beta) = 0$ in $\mathbb{Q}(\zeta_{31})$. Since $31$ is
+prime, the $31$-st cyclotomic polynomial is irreducible over $\mathbb{Q}$, so
+$\chi(\gamma) = 0$ if and only if $\gamma$ is constant on $C_{31}$. Since
+$\sum_{t \in T} \alpha(t) = 25 < 31$, $\alpha$ cannot be constant, forcing
+$\chi(\beta) = 0$ for all $\chi \neq 1$, and hence $\beta(t) = 1$ for every
+$t \in T$.
+
+\medskip\noindent\textbf{Step 2: $A$ cannot lie in a single coset of $V$.}
+Suppose for contradiction that $A$ lies in a single coset of $V$; translating
+on the left, assume $A \subseteq V$ with $|A| = 25$. Writing
+$B = \{(b(t), t) : t \in T\}$, exactness of $A B C = G$ in each coset $V t$
+means $A + b(t) + t C = V$ for every $t \in T$, which requires
+$(A - A) \cap t(C - C) = \{0\}$ for all $t \in T$.
+
+The $124$ nonzero elements of $\F_{125}$ partition into four $T$-orbits of size
+$31$, paired by negation into the $62$ nonzero squares $S = T \cup (-T)$ and
+the $62$ non-squares $N = \F_{125}^\times \setminus S$. Since $C - C$ is
+symmetric and contains a nonzero element, $T(C - C)$ contains either $S$ or
+$N$. Thus $A - A$ must avoid either all nonzero squares or all non-squares,
+meaning $A$ is an independent set of size $25$ in the Paley graph
+$\mathrm{Paley}(125)$ (or its isomorphic complement).
+
+However, $\mathrm{Paley}(125)$ is strongly regular with parameters
+$(125, 62, 30, 31)$ (verified directly in \texttt{Obstructions.lean} on
+$\F_5[x]/(x^3 + 3x + 2)$). Let $I$ be any independent set of size $k$ in an
+$\mathrm{SRG}(125, 62, 30, 31)$ graph, and for $u \notin I$ let
+$d_u = |N(u) \cap I|$. Double-counting edges and cherries between $I$ and
+$V \setminus I$ gives
+\[
+  \sum_{u \notin I} d_u = 62 k, \qquad
+  \sum_{u \notin I} d_u(d_u - 1) = 31 k(k - 1), \qquad
+  \sum_{u \notin I} d_u^2 = 31 k(k + 1).
+\]
+By Cauchy--Schwarz over the $125 - k$ vertices outside $I$,
+\[
+  (62 k)^2 \;\le\; (125 - k) \cdot 31 k (k + 1)
+  \;\iff\; 124 k \;\le\; (125 - k)(k + 1)
+  \;\iff\; k^2 \;\le\; 125,
+\]
+whence $k \le 11 < 25$, a contradiction.
+\end{proof}
+
+\begin{remark}
+The pure-integer Cauchy--Schwarz bound (\texttt{srg\_125\_62\_31\_indep\_le\_11})
+and both nonexistence statements (\texttt{paley125\_no\_25\_indep\_set},
+\texttt{paley125\_no\_25\_clique}) are formally verified in
+\texttt{Obstructions.lean}.
+\end{remark}
+
+\begin{thebibliography}{9}
+\bibitem{Bergman}
+G.~M.~Bergman, \textit{A note on factorizations of finite groups},
+J. Iranian Math. Soc. \textbf{1} (2020), 157--161.
+
+\bibitem{Dickson}
+L.~E.~Dickson, \textit{Linear Groups with an Exposition of the Galois Field Theory},
+Teubner, Leipzig, 1901.
+
+\bibitem{Hooshmand}
+M.~H.~Hooshmand, \textit{Basic results on an unsolved problem about factorization of finite groups},
+Comm. Algebra \textbf{49} (2021), no.~7, 2927--2933.
+
+\bibitem{Huppert}
+B.~Huppert, \textit{Endliche Gruppen I}, Springer, Berlin, 1967.
+
+\bibitem{Kabenyuk2021}
+M.~Kabenyuk, \textit{Factorizations of finite groups},
+\href{https://arxiv.org/abs/2102.08605}{arXiv:2102.08605}, 2021.
+
+\bibitem{Kabenyuk2026}
+M.~Kabenyuk, \textit{On $pmp$-factorizations of finite groups},
+\href{https://arxiv.org/abs/2612.34398}{arXiv:2612.34398}, 2026.
+
+\bibitem{Kourovka}
+E.~I.~Khukhro and V.~D.~Mazurov (eds.),
+\textit{Unsolved Problems in Group Theory. The Kourovka Notebook}, no.~21,
+Sobolev Institute of Mathematics, Novosibirsk, 2026.
+\end{thebibliography}
+
+\end{document}

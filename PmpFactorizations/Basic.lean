@@ -3,8 +3,9 @@ import Mathlib.Data.Fintype.Card
 import Mathlib.Data.Finset.Card
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
-import Mathlib.GroupTheory.Subgroup.Basic
+import Mathlib.Algebra.Group.Subgroup.Basic
 import Mathlib.GroupTheory.Index
+import Mathlib.Tactic
 
 /-!
 # Basic Definitions for Exact $(p, m, p)$-Factorizations and Affine Groups
