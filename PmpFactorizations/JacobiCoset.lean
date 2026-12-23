@@ -165,7 +165,8 @@ theorem coset_scaling_rook_placement
       · have hfx : f x = (m0 : ZMod p) * x := by simp [f, dif_neg hx0, if_neg hx1, huH]
         have hu_eq : Units.mk0 (f x) hfx_ne0 = m0 * Units.mk0 x hx0 := Units.ext (by simpa using hfx)
         rw [hu_eq, QuotientGroup.eq]
-        have hval : (m0 * Units.mk0 x hx0)⁻¹ * Units.mk0 x hx0 = m0⁻¹ := by group
+        have hval : (m0 * Units.mk0 x hx0)⁻¹ * Units.mk0 x hx0 = m0⁻¹ := by
+          rw [mul_inv, mul_assoc, inv_mul_cancel, mul_one]
         rw [hval]; exact H.inv_mem hm0_H
       · have hfx : f x = (mCoset (Units.mk0 x hx0 : (ZMod p)ˣ ⧸ H) : ZMod p) * x := by
           simp [f, dif_neg hx0, if_neg hx1, huH]
@@ -174,7 +175,8 @@ theorem coset_scaling_rook_placement
           Units.ext (by simpa using hfx)
         rw [hu_eq, QuotientGroup.eq]
         have hval : (mCoset (Units.mk0 x hx0 : (ZMod p)ˣ ⧸ H) * Units.mk0 x hx0)⁻¹ *
-            Units.mk0 x hx0 = (mCoset _)⁻¹ := by group
+            Units.mk0 x hx0 = (mCoset _)⁻¹ := by
+          rw [mul_inv, mul_assoc, inv_mul_cancel, mul_one]
         rw [hval]; exact H.inv_mem (hmCoset_H _)
     by_cases h1 : x1 = 0
     · subst h1
@@ -1105,7 +1107,8 @@ theorem jacobi_sum_coset_hitting
       · intro u1 hu1 u2 hu2 heq
         have h1 := (Finset.mem_filter.mp hu1).2.choose_spec
         have h2 := (Finset.mem_filter.mp hu2).2.choose_spec
-        have hk : (hdlog_ex (Units.mk0 u1 _)).choose = (hdlog_ex (Units.mk0 u2 _)).choose := by
+        have hk : (hdlog_ex (Units.mk0 u1 (Finset.mem_filter.mp hu1).2.choose)).choose =
+            (hdlog_ex (Units.mk0 u2 (Finset.mem_filter.mp hu2).2.choose)).choose := by
           rw [← Nat.mul_div_cancel' h1, ← Nat.mul_div_cancel' h2, heq]
         have hu_eq : Units.mk0 u1 (Finset.mem_filter.mp hu1).2.choose =
             Units.mk0 u2 (Finset.mem_filter.mp hu2).2.choose := by
