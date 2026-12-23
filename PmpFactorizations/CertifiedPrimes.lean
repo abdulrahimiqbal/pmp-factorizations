@@ -65,10 +65,11 @@ lemma indexSubgroup_index (p d : ℕ) [Fact p.Prime] (hd : 0 < d) (hdvd : d ∣ 
         pow_inj_of_lt_orderOf (by rw [hord_g]; exact h1lt) (by rw [hord_g]; exact h2lt) heq
       exact Fin.ext (Nat.eq_of_mul_eq_mul_left hd hmul_eq)
     · rintro ⟨u, hu⟩
+      have hg1 : g ^ (p - 1) = 1 := by rw [← hord_g]; exact pow_orderOf_eq_one g
       have hpow_mod : ∀ n : ℕ, g ^ (n % (p - 1)) = g ^ n := by
         intro n
         have hdm : (p - 1) * (n / (p - 1)) + n % (p - 1) = n := Nat.div_add_mod n (p - 1)
-        conv_rhs => rw [← hdm, pow_add, pow_mul, ← hord_g, pow_orderOf_eq_one, one_pow, one_mul]
+        conv_rhs => rw [← hdm, pow_add, pow_mul, hg1, one_pow, one_mul]
       have hex_r : ∃ r < p - 1, g ^ r = u := by
         rcases hg u with ⟨m, hm⟩
         change g ^ m = u at hm
@@ -76,7 +77,7 @@ lemma indexSubgroup_index (p d : ℕ) [Fact p.Prime] (hd : 0 < d) (hdvd : d ∣ 
         cases m with
         | ofNat n =>
             refine ⟨n % (p - 1), Nat.mod_lt n hpm1_pos, ?_⟩
-            rw [hpow_mod, ← zpow_natCast, hm]
+            rw [hpow_mod]; simpa using hm
         | negSucc n =>
             let t := (n + 1) * (p - 2)
             refine ⟨t % (p - 1), Nat.mod_lt t hpm1_pos, ?_⟩
