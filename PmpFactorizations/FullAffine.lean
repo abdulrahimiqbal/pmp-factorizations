@@ -93,7 +93,7 @@ lemma norm_eq_zero_iff (hns : ¬ IsSquare δ) (z : QExt p δ) :
       have him2 : z.im ^ 2 ≠ 0 := pow_ne_zero 2 him
       field_simp [him]
       have h2 : δ * z.im ^ 2 = z.re ^ 2 := h1.symm
-      simpa [sq, mul_comm, mul_left_comm, mul_assoc] using h2.symm
+      simpa [sq, mul_comm, mul_left_comm, mul_assoc] using h2
   · rintro rfl; simp [norm, qzero]
 
 /-- Multiplicative inverse in `QExt p δ` when `norm z ≠ 0`. -/
@@ -187,7 +187,9 @@ lemma exists_nonsquare (hp : p ≠ 2) : ∃ δ : ZMod p, ¬ IsSquare δ := by
   have h1ne : (1 : ZMod p) ≠ -1 := by
     intro h
     have h2 : (2 : ZMod p) = 0 := by
-      have : (1 : ZMod p) + 1 = 0 := by simpa using congrArg (· + 1) h
+      have : (1 : ZMod p) + 1 = 0 := by
+        calc (1 : ZMod p) + 1 = -1 + 1 := congrArg (· + 1) h
+          _ = 0 := neg_add_cancel 1
       simpa [one_add_one_eq_two] using this
     have hdvd : p ∣ 2 := (ZMod.natCast_eq_zero_iff 2 p).mp (by simpa using h2)
     have hp_prime : Nat.Prime p := Fact.out
@@ -229,6 +231,7 @@ lemma exists_norm_eq' (hδ : δ ≠ 0) (c : ZMod p) :
         · congr 1; ext a; simp [S1]
         · exact (ZMod.card p).symm
       · intro y1 _ y2 _ hne
+        change Disjoint _ _
         rw [Finset.disjoint_left]
         intro a ha1 ha2
         exact hne ((Finset.mem_filter.mp ha1).2.symm.trans (Finset.mem_filter.mp ha2).2)
@@ -245,13 +248,15 @@ lemma exists_norm_eq' (hδ : δ ≠ 0) (c : ZMod p) :
         have hsq : a ^ 2 = r ^ 2 := (Finset.mem_filter.mp ha).2
         rcases sq_eq_sq_iff_eq_or_eq_neg.mp hsq with rfl | rfl <;> simp
       exact (Finset.card_le_card hsub).trans ((Finset.card_insert_le r {-r}).trans (by simp))
-    have hbound : p ≤ 1 + 2 * (S1.card - 1) := by
-      rw [← hsum, ← Finset.add_sum_erase _ _ h0mem, hfib0]
+    have hbound_sum : ∑ y ∈ S1, (Finset.univ.filter (fun a : ZMod p => a ^ 2 = y)).card ≤
+        1 + 2 * (S1.card - 1) := by
+      rw [← Finset.add_sum_erase _ _ h0mem, hfib0]
       have hle : ∑ y ∈ S1.erase 0, (Finset.univ.filter (fun a : ZMod p => a ^ 2 = y)).card ≤
           ∑ _y ∈ S1.erase 0, 2 :=
         Finset.sum_le_sum (fun y hy => hfib_le2 y (Finset.mem_of_mem_erase hy))
       rw [Finset.sum_const, smul_eq_mul, Finset.card_erase_of_mem h0mem] at hle
       linarith
+    have hbound : p ≤ 1 + 2 * (S1.card - 1) := by linarith [hsum, hbound_sum]
     have hS1pos : 1 ≤ S1.card := Finset.card_pos.mpr ⟨0, h0mem⟩
     omega
   have hS2_eq : S2 = S1.image (fun x : ZMod p => c + δ * x) := by
@@ -302,7 +307,7 @@ lemma memNormSubgroup_mul {H_N : Subgroup (ZMod p)ˣ} {a b : ZMod p}
 lemma memNormSubgroup_inv {H_N : Subgroup (ZMod p)ˣ} {a : ZMod p}
     (ha : memNormSubgroup H_N a) : memNormSubgroup H_N a⁻¹ := by
   rcases ha with ⟨ua, rfl, hua⟩
-  exact ⟨ua⁻¹, by simp, H_N.inv_mem hua⟩
+  exact ⟨ua⁻¹, Units.val_inv_eq_inv_val ua, H_N.inv_mem hua⟩
 
 /-- In the finite field `ZMod p`, the product of two non-squares is a square! -/
 lemma nonsquare_mul_nonsquare {a b : ZMod p} (ha : a ≠ 0) (hb : b ≠ 0)
@@ -313,6 +318,8 @@ lemma nonsquare_mul_nonsquare {a b : ZMod p} (ha : a ≠ 0) (hb : b ≠ 0)
   let ub : (ZMod p)ˣ := Units.mk0 b hb
   rcases hg ua with ⟨ka, hka⟩
   rcases hg ub with ⟨kb, hkb⟩
+  change g ^ ka = ua at hka
+  change g ^ kb = ub at hkb
   have heven_of_sq : ∀ (u : (ZMod p)ˣ) (k : ℤ), g ^ k = u → (¬ IsSquare (u : ZMod p)) → Odd k := by
     intro u k hk hnu
     rw [Int.odd_iff]
@@ -339,7 +346,7 @@ lemma square_mul_nonsquare {a b : ZMod p} (ha : a ≠ 0) (hsa : IsSquare a) (hnb
   refine ⟨r * s⁻¹, ?_⟩
   have : r * r = (s * s) * b := hr.symm
   field_simp [hs0]
-  linear_combination this
+  linear_combination -this
 
 lemma isSquare_inv_iff {a : ZMod p} (ha : a ≠ 0) : IsSquare a⁻¹ ↔ IsSquare a := by
   constructor
@@ -352,6 +359,12 @@ lemma isSquare_inv_iff {a : ZMod p} (ha : a ≠ 0) : IsSquare a⁻¹ ↔ IsSquar
       _ = r⁻¹ * r⁻¹ := by rw [mul_inv]
   · rintro ⟨r, rfl⟩
     exact ⟨r⁻¹, by rw [mul_inv]⟩
+
+/-- Any subgroup `T ≤ GL(2, ZMod p)` is finite (as `GL(2, ZMod p)` is finite), giving a
+`Fintype` instance for `T` and hence `Aff2 p T`. -/
+noncomputable instance instFintypeSubgroupGL2 {p : ℕ} [NeZero p] (T : Subgroup (GL2 p)) :
+    Fintype T :=
+  Fintype.ofFinite T
 
 /-- The cyclic-type norm subgroup `Tcyc p δ H_N ≤ GL(2, ZMod p)`:
 all multiplication matrices `mulGL z` with `norm z ∈ H_N`. -/
@@ -403,14 +416,18 @@ def Tdih (p : ℕ) [Fact p.Prime] (δ : ZMod p) (H_N : Subgroup (ZMod p)ˣ) : Su
         exact ⟨memNormSubgroup_mul hz1.1 hz2.1,
           nonsquare_mul_nonsquare (memNormSubgroup_ne_zero hz1.1) (memNormSubgroup_ne_zero hz2.1)
             hz1.2 hz2.2⟩
-      · calc QExt.mulGL z1 _ * QExt.conjGL * (QExt.mulGL z2 _ * QExt.conjGL)
-            = QExt.mulGL z1 _ * (QExt.conjGL * QExt.mulGL z2 _) * QExt.conjGL := by group
-          _ = QExt.mulGL z1 _ * (QExt.mulGL (QExt.conj z2) _ * QExt.conjGL) * QExt.conjGL := by
-                rw [QExt.conjGL_mulGL]
-          _ = QExt.mulGL z1 _ * QExt.mulGL (QExt.conj z2) _ * (QExt.conjGL * QExt.conjGL) := by
-                group
-          _ = QExt.mulGL (QExt.qmul z1 (QExt.conj z2)) _ := by
-                rw [QExt.conjGL_sq, mul_one, QExt.mulGL_mul]
+      · apply Units.ext
+        show (QExt.mulMat z1 * QExt.conjMat) * (QExt.mulMat z2 * QExt.conjMat) =
+          QExt.mulMat (QExt.qmul z1 (QExt.conj z2))
+        calc (QExt.mulMat z1 * QExt.conjMat) * (QExt.mulMat z2 * QExt.conjMat)
+            = QExt.mulMat z1 * (QExt.conjMat * QExt.mulMat z2) * QExt.conjMat := by
+                simp only [Matrix.mul_assoc]
+          _ = QExt.mulMat z1 * (QExt.mulMat (QExt.conj z2) * QExt.conjMat) * QExt.conjMat := by
+                rw [QExt.conjMat_mulMat]
+          _ = QExt.mulMat z1 * QExt.mulMat (QExt.conj z2) * (QExt.conjMat * QExt.conjMat) := by
+                simp only [Matrix.mul_assoc]
+          _ = QExt.mulMat (QExt.qmul z1 (QExt.conj z2)) := by
+                rw [QExt.conjMat_sq, Matrix.mul_one, QExt.mulMat_mul]
   one_mem' := Or.inl ⟨QExt.qone,
     ⟨by simpa [QExt.norm, QExt.qone] using memNormSubgroup_one H_N,
      by simpa [QExt.norm, QExt.qone] using (IsSquare.one : IsSquare (1 : ZMod p))⟩,
@@ -425,8 +442,12 @@ def Tdih (p : ℕ) [Fact p.Prime] (δ : ZMod p) (H_N : Subgroup (ZMod p)ˣ) : Su
       refine ⟨QExt.conj (QExt.qinv z), ?_, ?_⟩
       · rw [QExt.norm_conj, QExt.norm_qinv z (memNormSubgroup_ne_zero hz.1)]
         exact ⟨memNormSubgroup_inv hz.1,
-          by rwa [isSquare_inv_iff (memNormSubgroup_ne_zero hz.1)]⟩
-      · rw [mul_inv_rev, QExt.conjGL_inv, QExt.mulGL_inv, QExt.conjGL_mulGL]
+          by rw [isSquare_inv_iff (memNormSubgroup_ne_zero hz.1)]; exact hz.2⟩
+      · apply Units.ext
+        show (QExt.mulGL z (memNormSubgroup_ne_zero hz.1) * QExt.conjGL)⁻¹.val =
+          QExt.mulMat (QExt.conj (QExt.qinv z)) * QExt.conjMat
+        rw [mul_inv_rev, QExt.conjGL_inv, QExt.mulGL_inv, QExt.conjGL_mulGL]
+        rfl
 
 /-- Build a `Basis2 p` from `e₀ = toVec z₀` (with `z₀.im ≠ 0`) and `e₁ = ![1, 0]`. -/
 def basisFromQExt (z₀ : QExt p δ) (hz₀ : z₀.im ≠ 0) : Basis2 p where
@@ -436,7 +457,7 @@ def basisFromQExt (z₀ : QExt p δ) (hz₀ : z₀.im ≠ 0) : Basis2 p where
   coord₁ v := v 0 - v 1 * z₀.im⁻¹ * z₀.re
   decomp v := by
     ext i; fin_cases i
-    · simp [QExt.toVec]; ring
+    · simp [QExt.toVec]
     · simp [QExt.toVec, mul_assoc, inv_mul_cancel₀ hz₀]
   unique a b h := by
     have h1 : a * z₀.im = 0 := by
@@ -505,7 +526,7 @@ lemma mulGL_ne_mulGL_conjGL (hp : p ≠ 2) {z₁ z₂ : QExt p δ} {h₁ h₂}
     omega
   have hδ0 : δ ≠ 0 := fun h0 => hnsδ ⟨0, by simp [h0]⟩
   have hz2re : z₂.re = 0 := by
-    have : (2 : ZMod p) * z₂.re = 0 := by linear_combination h00 - h11
+    have : (2 : ZMod p) * z₂.re = 0 := by linear_combination h11 - h00
     exact (mul_eq_zero.mp this).resolve_left h2ne
   have hz2im : z₂.im = 0 := by
     have : (2 : ZMod p) * (δ * z₂.im) = 0 := by linear_combination h01 - δ * h10
@@ -546,7 +567,7 @@ theorem norm_rook_gives_cyc_and_dih
   have hδ0 : δ ≠ 0 := fun h0 => hnsδ ⟨0, by simp [h0]⟩
   rcases hH_ns with ⟨η, hη⟩
   rcases exists_norm_eq' (δ := δ) hδ0 η with ⟨z_t, hzt_norm⟩
-  have hzt_ns : memNormNonSq H_N (QExt.norm z_t) := hzt_norm ▸ hη
+  have hzt_ns : memNormNonSq H_N (QExt.norm z_t) := by rw [hzt_norm]; exact hη
   have hz₀_im : z₀.im ≠ 0 := nonsquare_im_ne_zero hz₀_ns
   let B2 := basisFromQExt z₀ hz₀_im
   -- =======================================================================
@@ -590,17 +611,22 @@ theorem norm_rook_gives_cyc_and_dih
           exact ⟨memNormSubgroup_mul hz (memNormSubgroup_inv hzt_ns.1),
             nonsquare_mul_nonsquare (memNormSubgroup_ne_zero hz)
               (inv_ne_zero (memNormSubgroup_ne_zero hzt_ns.1)) hsq
-              (by rwa [isSquare_inv_iff (memNormSubgroup_ne_zero hzt_ns.1)])⟩
-        · show r.1 * t_el.1⁻¹ = _
-          rw [hr, show t_el.1 = QExt.mulGL z_t _ from rfl, QExt.mulGL_inv, QExt.mulGL_mul]
+              (by rw [isSquare_inv_iff (memNormSubgroup_ne_zero hzt_ns.1)]; exact hzt_ns.2)⟩
+        · apply Units.ext
+          show (r.1 * t_el.1⁻¹).val = QExt.mulMat (QExt.qmul z (QExt.qinv z_t))
+          rw [hr, show t_el.1 = QExt.mulGL z_t (memNormSubgroup_ne_zero hzt_ns.1) from rfl,
+            QExt.mulGL_inv, QExt.mulGL_mul]
+          rfl
     have hnormS : ∀ s : T, s ∈ S → t_el * s * t_el⁻¹ ∈ S := by
       rintro s ⟨z, hz, hs⟩
       -- `Tcyc` is abelian! So `t * s * t⁻¹ = s`.
       have hcomm : t_el * s * t_el⁻¹ = s := by
-        apply Subtype.ext
-        show t_el.1 * s.1 * t_el.1⁻¹ = s.1
-        rw [hs, show t_el.1 = QExt.mulGL z_t _ from rfl, QExt.mulGL_inv, QExt.mulGL_mul,
-          QExt.mulGL_mul, QExt.qmul_comm z_t z, QExt.qmul_assoc,
+        apply Subtype.ext; apply Units.ext
+        show (t_el.1 * s.1 * t_el.1⁻¹).val = s.1.val
+        rw [hs, show t_el.1 = QExt.mulGL z_t (memNormSubgroup_ne_zero hzt_ns.1) from rfl,
+          QExt.mulGL_inv]
+        change QExt.mulMat z_t * QExt.mulMat z * QExt.mulMat (QExt.qinv z_t) = QExt.mulMat z
+        rw [QExt.mulMat_mul, QExt.mulMat_mul, QExt.qmul_comm z_t z, QExt.qmul_assoc,
           QExt.qmul_qinv z_t (memNormSubgroup_ne_zero hzt_ns.1), QExt.qmul_one]
       rw [hcomm]; exact ⟨z, hz, hs⟩
     let D : Index2Data p T :=
@@ -616,8 +642,9 @@ theorem norm_rook_gives_cyc_and_dih
           have hact : Aff2.act s (QExt.toVec z₀) = QExt.toVec (QExt.qmul z z₀) := by
             simp only [Aff2.act, hs]; exact QExt.mulMat_mulVec z z₀
           rw [hact]
-          exact norm_avoids_line (by rw [QExt.norm_mul]; exact
-            square_mul_nonsquare (memNormSubgroup_ne_zero hz.1) hz.2 hz₀_ns) c
+          exact norm_avoids_line (by
+            rw [QExt.norm_mul]
+            exact square_mul_nonsquare (memNormSubgroup_ne_zero hz.1) hz.2 hz₀_ns) c
         he₁_avoids_St := by
           rintro s ⟨z, hz, hs⟩ c
           show Aff2.act (s * t_el) ![1, 0] ≠ c • ![1, 0]
@@ -664,45 +691,49 @@ theorem norm_rook_gives_cyc_and_dih
             (isSquare_inv_iff (memNormSubgroup_ne_zero (hwS_norm x))).mpr hsq⟩
         have hact : Aff2.act (rOf x)⁻¹ ![1, 0] = QExt.toVec (wS x) := by
           rw [h1]
+          have hqinv0 : QExt.norm (QExt.qinv (wS x)) ≠ 0 := by
+            rw [QExt.norm_qinv _ (memNormSubgroup_ne_zero (hwS_norm x))]
+            exact inv_ne_zero (memNormSubgroup_ne_zero (hwS_norm x))
           have hrinv : ((rOf x)⁻¹ : T).1 = QExt.mulGL (wS x) (memNormSubgroup_ne_zero (hwS_norm x)) := by
-            apply Units.ext
-            show ((rOf x).1)⁻¹.val = QExt.mulMat (wS x)
-            have hrval : (rOf x).1 = QExt.mulGL (QExt.qinv (wS x)) _ := by simp [rOf, dif_pos hsq]
+            have hrval : (rOf x).1 = QExt.mulGL (QExt.qinv (wS x)) hqinv0 := by simp [rOf, dif_pos hsq]
+            show ((rOf x).1)⁻¹ = _
             rw [hrval]
-            have hinv_inv : (QExt.mulGL (QExt.qinv (wS x)) _)⁻¹ =
-                QExt.mulGL (wS x) (memNormSubgroup_ne_zero (hwS_norm x)) := by
-              rw [inv_eq_iff_mul_eq_one, QExt.mulGL_mul]
-              apply Units.ext
-              rw [QExt.qinv_qmul _ (memNormSubgroup_ne_zero (hwS_norm x)), QExt.mulMat_one]
-              rfl
-            exact congrArg Units.val hinv_inv
+            apply inv_eq_of_mul_eq_one_right
+            rw [QExt.mulGL_mul]
+            apply Units.ext
+            show QExt.mulMat (QExt.qmul (QExt.qinv (wS x)) (wS x)) = 1
+            rw [QExt.qinv_qmul _ (memNormSubgroup_ne_zero (hwS_norm x)), QExt.mulMat_one]
           simp only [Aff2.act, hrinv]
           rw [QExt.mulMat_mulVec, QExt.qmul_one]
         simp only [Index2Data.phi, if_pos hrS, hact, D, B2, basisFromQExt, QExt.toVec, wS]
         ext <;> (simp [mul_assoc, mul_inv_cancel₀ hz₀_im]; try ring)
-      · have hr_notS : rOf x ∉ D.S := by
+      · have hqneg0 : QExt.norm (QExt.qneg (wS x)) ≠ 0 := by
+          rw [QExt.norm_neg]; exact memNormSubgroup_ne_zero (hwS_norm x)
+        have hqneg_inv0 : QExt.norm (QExt.qinv (QExt.qneg (wS x))) ≠ 0 := by
+          rw [QExt.norm_qinv _ hqneg0]; exact inv_ne_zero hqneg0
+        have hr_notS : rOf x ∉ D.S := by
           rintro ⟨z, hz, hEq⟩
-          have hrval : (rOf x).1 = QExt.mulGL (QExt.qinv (QExt.qneg (wS x))) _ := by
+          have hrval : (rOf x).1 = QExt.mulGL (QExt.qinv (QExt.qneg (wS x))) hqneg_inv0 := by
             simp [rOf, dif_neg hsq]
           rw [hrval] at hEq
           have hz_eq := mulGL_inj hEq
           subst hz_eq
           have hsq' := hz.2
-          rw [QExt.norm_qinv _ (by rw [QExt.norm_neg]; exact memNormSubgroup_ne_zero (hwS_norm x)),
+          rw [QExt.norm_qinv _ hqneg0,
             QExt.norm_neg, isSquare_inv_iff (memNormSubgroup_ne_zero (hwS_norm x))] at hsq'
           exact hsq hsq'
         have hact : Aff2.act (rOf x)⁻¹ ![1, 0] = QExt.toVec (QExt.qneg (wS x)) := by
           rw [h1]
-          have hrinv : ((rOf x)⁻¹ : T).1 =
-              QExt.mulGL (QExt.qneg (wS x)) (by rw [QExt.norm_neg]; exact memNormSubgroup_ne_zero (hwS_norm x)) := by
-            have hrval : (rOf x).1 = QExt.mulGL (QExt.qinv (QExt.qneg (wS x))) _ := by
+          have hrinv : ((rOf x)⁻¹ : T).1 = QExt.mulGL (QExt.qneg (wS x)) hqneg0 := by
+            have hrval : (rOf x).1 = QExt.mulGL (QExt.qinv (QExt.qneg (wS x))) hqneg_inv0 := by
               simp [rOf, dif_neg hsq]
             show ((rOf x).1)⁻¹ = _
-            rw [hrval, inv_eq_iff_mul_eq_one, QExt.mulGL_mul]
+            rw [hrval]
+            apply inv_eq_of_mul_eq_one_right
+            rw [QExt.mulGL_mul]
             apply Units.ext
-            rw [QExt.qinv_qmul _ (by rw [QExt.norm_neg]; exact memNormSubgroup_ne_zero (hwS_norm x)),
-              QExt.mulMat_one]
-            rfl
+            show QExt.mulMat (QExt.qmul (QExt.qinv (QExt.qneg (wS x))) (QExt.qneg (wS x))) = 1
+            rw [QExt.qinv_qmul _ hqneg0, QExt.mulMat_one]
           simp only [Aff2.act, hrinv]
           rw [QExt.mulMat_mulVec, QExt.qmul_one]
         simp only [Index2Data.phi, if_neg hr_notS, hact, D, B2, basisFromQExt, QExt.toVec,
@@ -749,35 +780,39 @@ theorem norm_rook_gives_cyc_and_dih
           exact ⟨memNormSubgroup_mul hz.1 (memNormSubgroup_inv hzt_ns.1),
             nonsquare_mul_nonsquare (memNormSubgroup_ne_zero hz.1)
               (inv_ne_zero (memNormSubgroup_ne_zero hzt_ns.1)) hz.2
-              (by rwa [isSquare_inv_iff (memNormSubgroup_ne_zero hzt_ns.1)])⟩
-        · show r.1 * t_el.1⁻¹ = _
-          rw [hr, show t_el.1 = QExt.mulGL z_t _ * QExt.conjGL from rfl,
+              (by rw [isSquare_inv_iff (memNormSubgroup_ne_zero hzt_ns.1)]; exact hzt_ns.2)⟩
+        · apply Units.ext
+          show (r.1 * t_el.1⁻¹).val = QExt.mulMat (QExt.qmul z (QExt.qinv z_t))
+          rw [hr, show t_el.1 = QExt.mulGL z_t (memNormSubgroup_ne_zero hzt_ns.1) * QExt.conjGL from rfl,
             mul_inv_rev, QExt.conjGL_inv, QExt.mulGL_inv]
-          calc QExt.mulGL z _ * QExt.conjGL * (QExt.conjGL * QExt.mulGL (QExt.qinv z_t) _)
-              = QExt.mulGL z _ * (QExt.conjGL * QExt.conjGL) * QExt.mulGL (QExt.qinv z_t) _ := by
-                  group
-            _ = QExt.mulGL (QExt.qmul z (QExt.qinv z_t)) _ := by
-                  rw [QExt.conjGL_sq, mul_one, QExt.mulGL_mul]
+          change (QExt.mulMat z * QExt.conjMat) * (QExt.conjMat * QExt.mulMat (QExt.qinv z_t)) =
+            QExt.mulMat (QExt.qmul z (QExt.qinv z_t))
+          calc (QExt.mulMat z * QExt.conjMat) * (QExt.conjMat * QExt.mulMat (QExt.qinv z_t))
+              = QExt.mulMat z * (QExt.conjMat * QExt.conjMat) * QExt.mulMat (QExt.qinv z_t) := by
+                  simp only [Matrix.mul_assoc]
+            _ = QExt.mulMat (QExt.qmul z (QExt.qinv z_t)) := by
+                  rw [QExt.conjMat_sq, Matrix.mul_one, QExt.mulMat_mul]
     have hnormS : ∀ s : T, s ∈ S → t_el * s * t_el⁻¹ ∈ S := by
       rintro s ⟨z, hz, hs⟩
       refine ⟨QExt.conj z, ⟨by rw [QExt.norm_conj]; exact hz.1,
         by rw [QExt.norm_conj]; exact hz.2⟩, ?_⟩
-      show t_el.1 * s.1 * t_el.1⁻¹ = _
-      rw [hs, show t_el.1 = QExt.mulGL z_t _ * QExt.conjGL from rfl,
+      apply Units.ext
+      show (t_el.1 * s.1 * t_el.1⁻¹).val = QExt.mulMat (QExt.conj z)
+      rw [hs, show t_el.1 = QExt.mulGL z_t (memNormSubgroup_ne_zero hzt_ns.1) * QExt.conjGL from rfl,
         mul_inv_rev, QExt.conjGL_inv, QExt.mulGL_inv]
-      calc QExt.mulGL z_t _ * QExt.conjGL * QExt.mulGL z _ *
-              (QExt.conjGL * QExt.mulGL (QExt.qinv z_t) _)
-          = QExt.mulGL z_t _ * (QExt.conjGL * QExt.mulGL z _) * QExt.conjGL *
-              QExt.mulGL (QExt.qinv z_t) _ := by group
-        _ = QExt.mulGL z_t _ * (QExt.mulGL (QExt.conj z) _ * QExt.conjGL) * QExt.conjGL *
-              QExt.mulGL (QExt.qinv z_t) _ := by rw [QExt.conjGL_mulGL]
-        _ = QExt.mulGL z_t _ * QExt.mulGL (QExt.conj z) _ * (QExt.conjGL * QExt.conjGL) *
-              QExt.mulGL (QExt.qinv z_t) _ := by group
-        _ = QExt.mulGL (QExt.qmul (QExt.qmul z_t (QExt.conj z)) (QExt.qinv z_t)) _ := by
-              rw [QExt.conjGL_sq, mul_one, QExt.mulGL_mul, QExt.mulGL_mul]
-        _ = QExt.mulGL (QExt.conj z) _ := by
-              apply Units.ext
-              show QExt.mulMat _ = QExt.mulMat _
+      change (QExt.mulMat z_t * QExt.conjMat) * QExt.mulMat z *
+          (QExt.conjMat * QExt.mulMat (QExt.qinv z_t)) = QExt.mulMat (QExt.conj z)
+      calc (QExt.mulMat z_t * QExt.conjMat) * QExt.mulMat z *
+              (QExt.conjMat * QExt.mulMat (QExt.qinv z_t))
+          = QExt.mulMat z_t * (QExt.conjMat * QExt.mulMat z) * QExt.conjMat *
+              QExt.mulMat (QExt.qinv z_t) := by simp only [Matrix.mul_assoc]
+        _ = QExt.mulMat z_t * (QExt.mulMat (QExt.conj z) * QExt.conjMat) * QExt.conjMat *
+              QExt.mulMat (QExt.qinv z_t) := by rw [QExt.conjMat_mulMat]
+        _ = QExt.mulMat z_t * QExt.mulMat (QExt.conj z) * (QExt.conjMat * QExt.conjMat) *
+              QExt.mulMat (QExt.qinv z_t) := by simp only [Matrix.mul_assoc]
+        _ = QExt.mulMat (QExt.qmul (QExt.qmul z_t (QExt.conj z)) (QExt.qinv z_t)) := by
+              rw [QExt.conjMat_sq, Matrix.mul_one, QExt.mulMat_mul, QExt.mulMat_mul]
+        _ = QExt.mulMat (QExt.conj z) := by
               congr 1
               rw [QExt.qmul_comm z_t, QExt.qmul_assoc,
                 QExt.qmul_qinv z_t (memNormSubgroup_ne_zero hzt_ns.1), QExt.qmul_one]
@@ -794,8 +829,9 @@ theorem norm_rook_gives_cyc_and_dih
           have hact : Aff2.act s (QExt.toVec z₀) = QExt.toVec (QExt.qmul z z₀) := by
             simp only [Aff2.act, hs]; exact QExt.mulMat_mulVec z z₀
           rw [hact]
-          exact norm_avoids_line (by rw [QExt.norm_mul]; exact
-            square_mul_nonsquare (memNormSubgroup_ne_zero hz.1) hz.2 hz₀_ns) c
+          exact norm_avoids_line (by
+            rw [QExt.norm_mul]
+            exact square_mul_nonsquare (memNormSubgroup_ne_zero hz.1) hz.2 hz₀_ns) c
         he₁_avoids_St := by
           rintro s ⟨z, hz, hs⟩ c
           show Aff2.act (s * t_el) ![1, 0] ≠ c • ![1, 0]
@@ -847,7 +883,7 @@ theorem norm_rook_gives_cyc_and_dih
          Or.inr ⟨QExt.qinv wn, by
             rw [QExt.norm_qinv _ (memNormSubgroup_ne_zero hwn.1)]
             exact ⟨memNormSubgroup_inv hwn.1,
-              by rwa [isSquare_inv_iff (memNormSubgroup_ne_zero hwn.1)]⟩, rfl⟩⟩
+              by rw [isSquare_inv_iff (memNormSubgroup_ne_zero hwn.1)]; exact hwn.2⟩, rfl⟩⟩
     have hrook : ∀ x : ZMod p, D.phi ![1, 0] (rOf x) = (x, σ x) := by
       intro x
       have h1 : (![1, 0] : Fin 2 → ZMod p) = QExt.toVec (QExt.qone (δ := δ)) := by
@@ -860,40 +896,49 @@ theorem norm_rook_gives_cyc_and_dih
             (isSquare_inv_iff (memNormSubgroup_ne_zero (hwS_norm x))).mpr hsq⟩
         have hact : Aff2.act (rOf x)⁻¹ ![1, 0] = QExt.toVec (wS x) := by
           rw [h1]
+          have hqinv0 : QExt.norm (QExt.qinv (wS x)) ≠ 0 := by
+            rw [QExt.norm_qinv _ (memNormSubgroup_ne_zero (hwS_norm x))]
+            exact inv_ne_zero (memNormSubgroup_ne_zero (hwS_norm x))
           have hrinv : ((rOf x)⁻¹ : T).1 =
               QExt.mulGL (wS x) (memNormSubgroup_ne_zero (hwS_norm x)) := by
-            have hrval : (rOf x).1 = QExt.mulGL (QExt.qinv (wS x)) _ := by simp [rOf, dif_pos hsq]
+            have hrval : (rOf x).1 = QExt.mulGL (QExt.qinv (wS x)) hqinv0 := by simp [rOf, dif_pos hsq]
             show ((rOf x).1)⁻¹ = _
-            rw [hrval, inv_eq_iff_mul_eq_one, QExt.mulGL_mul]
+            rw [hrval]
+            apply inv_eq_of_mul_eq_one_right
+            rw [QExt.mulGL_mul]
             apply Units.ext
+            show QExt.mulMat (QExt.qmul (QExt.qinv (wS x)) (wS x)) = 1
             rw [QExt.qinv_qmul _ (memNormSubgroup_ne_zero (hwS_norm x)), QExt.mulMat_one]
-            rfl
           simp only [Aff2.act, hrinv]
           rw [QExt.mulMat_mulVec, QExt.qmul_one]
         simp only [Index2Data.phi, if_pos hrS, hact, D, B2, basisFromQExt, QExt.toVec, wS]
         ext <;> (simp [mul_assoc, mul_inv_cancel₀ hz₀_im]; try ring)
-      · have hr_notS : rOf x ∉ D.S := by
+      · let wn := QExt.conj (QExt.qneg (wS x))
+        have hwn0 : QExt.norm wn ≠ 0 := by
+          rw [QExt.norm_conj, QExt.norm_neg]; exact memNormSubgroup_ne_zero (hwS_norm x)
+        have hwn_inv0 : QExt.norm (QExt.qinv wn) ≠ 0 := by
+          rw [QExt.norm_qinv _ hwn0]; exact inv_ne_zero hwn0
+        have hr_notS : rOf x ∉ D.S := by
           rintro ⟨z, hz, hEq⟩
-          have hrval : (rOf x).1 = QExt.mulGL (QExt.qinv (QExt.conj (QExt.qneg (wS x)))) _ *
-              QExt.conjGL := by simp [rOf, dif_neg hsq]
+          have hrval : (rOf x).1 = QExt.mulGL (QExt.qinv wn) hwn_inv0 *
+              QExt.conjGL := by simp [rOf, dif_neg hsq, wn]
           rw [hrval] at hEq
           exact mulGL_ne_mulGL_conjGL hp hnsδ hEq.symm
         have hact : Aff2.act (rOf x)⁻¹ ![1, 0] = QExt.toVec (QExt.qneg (wS x)) := by
           rw [h1]
-          let wn := QExt.conj (QExt.qneg (wS x))
-          have hwn0 : QExt.norm wn ≠ 0 := by
-            rw [QExt.norm_conj, QExt.norm_neg]; exact memNormSubgroup_ne_zero (hwS_norm x)
           have hrinv : ((rOf x)⁻¹ : T).1 =
               QExt.mulGL (QExt.qneg (wS x)) (by rw [QExt.norm_neg]; exact memNormSubgroup_ne_zero (hwS_norm x)) *
               QExt.conjGL := by
-            have hrval : (rOf x).1 = QExt.mulGL (QExt.qinv wn) _ * QExt.conjGL := by
+            have hrval : (rOf x).1 = QExt.mulGL (QExt.qinv wn) hwn_inv0 * QExt.conjGL := by
               simp [rOf, dif_neg hsq, wn]
             show ((rOf x).1)⁻¹ = _
             rw [hrval, mul_inv_rev, QExt.conjGL_inv]
-            have hinv_inv : (QExt.mulGL (QExt.qinv wn) _)⁻¹ = QExt.mulGL wn hwn0 := by
-              rw [inv_eq_iff_mul_eq_one, QExt.mulGL_mul]
+            have hinv_inv : (QExt.mulGL (QExt.qinv wn) hwn_inv0)⁻¹ = QExt.mulGL wn hwn0 := by
+              apply inv_eq_of_mul_eq_one_right
+              rw [QExt.mulGL_mul]
               apply Units.ext
-              rw [QExt.qinv_qmul _ hwn0, QExt.mulMat_one]; rfl
+              show QExt.mulMat (QExt.qmul (QExt.qinv wn) wn) = 1
+              rw [QExt.qinv_qmul _ hwn0, QExt.mulMat_one]
             rw [hinv_inv, QExt.conjGL_mulGL]
             apply Units.ext
             show QExt.mulMat (QExt.conj wn) * QExt.conjMat =
@@ -925,7 +970,7 @@ theorem full_affine_and_dihedral_pmp_factorization
   have hδ0 : δ ≠ 0 := fun h0 => hnsδ ⟨0, by simp [h0]⟩
   -- Pick `z₀` with `norm z₀ = δ` (which is a non-square!)
   rcases exists_norm_eq' (δ := δ) hδ0 δ with ⟨z₀, hz₀_norm⟩
-  have hz₀_ns : ¬ IsSquare (QExt.norm z₀) := hz₀_norm ▸ hnsδ
+  have hz₀_ns : ¬ IsSquare (QExt.norm z₀) := by rw [hz₀_norm]; exact hnsδ
   have hH_ns : ∃ η : ZMod p, memNormNonSq (⊤ : Subgroup (ZMod p)ˣ) η :=
     ⟨δ, ⟨⟨Units.mk0 δ hδ0, rfl, Subgroup.mem_top _⟩, hnsδ⟩⟩
   -- Explicit derangement `σ(x) = x + 1`!
