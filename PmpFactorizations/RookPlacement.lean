@@ -51,7 +51,7 @@ lemma line_transversal_bijective {e₁ u : Fin 2 → ZMod p}
   -- Since `ZMod p × ZMod p` and `Fin 2 → ZMod p` both have cardinality `p²`,
   -- injectivity suffices!
   have hcard : Fintype.card (ZMod p × ZMod p) = Fintype.card (Fin 2 → ZMod p) := by
-    simp [Fintype.card_prod, Fintype.card_fun, ZMod.card, sq]
+    simp [Fintype.card_prod, ZMod.card, sq]
   refine (Fintype.bijective_iff_injective_and_card _).mpr ⟨?_, hcard⟩
   rintro ⟨c1, k1⟩ ⟨c2, k2⟩ h
   have hsub : (c1 - c2) • e₁ + (k1 - k2) • u = 0 := by
@@ -281,7 +281,7 @@ theorem index2_rook_factorization
       ⟨b, hbB⟩, ⟨cOf x, Finset.mem_image_of_mem _ (Finset.mem_univ x)⟩), ?_⟩
     -- Compute `b.vec` depending on whether `rOf x ∈ S` or `rOf x ∉ S`!
     have hprod_lin : (1 : T) * b.lin * rOf x = y := by rw [one_mul, hblin, inv_mul_cancel_right]
-    have hprod_vec : c • D.B2.e₁ + Aff2.act 1 (b.vec + Aff2.act b.lin (Aff2.act (rOf x) (wOf x))) = u := by
+    have hprod_vec : c • D.B2.e₁ + Aff2.act (1 : T) (b.vec + Aff2.act b.lin (Aff2.act (rOf x) (wOf x))) = u := by
       rw [Aff2.act_one, ← Aff2.act_mul, hblin, inv_mul_cancel_right]
       by_cases hrS : rOf x ∈ D.S
       · -- `y * (rOf x)⁻¹ ∈ S`, so `b = (0, y * (rOf x)⁻¹)`!
@@ -324,7 +324,7 @@ theorem index2_rook_factorization
         have : D.t = (y * D.t⁻¹)⁻¹ * y := by group
         rw [this]; exact D.S.mul_mem (D.S.inv_mem hytS) hyS)
     have hprod_lin : (1 : T) * b.lin * rOf x = y := by rw [one_mul, hblin, inv_mul_cancel_right]
-    have hprod_vec : c • D.B2.e₁ + Aff2.act 1 (b.vec + Aff2.act b.lin (Aff2.act (rOf x) (wOf x))) = u := by
+    have hprod_vec : c • D.B2.e₁ + Aff2.act (1 : T) (b.vec + Aff2.act b.lin (Aff2.act (rOf x) (wOf x))) = u := by
       rw [Aff2.act_one, ← Aff2.act_mul, hblin, inv_mul_cancel_right]
       by_cases hrS : rOf x ∈ D.S
       · -- `y ∉ S`, `rOf x ∈ S` ⇒ `y * (rOf x)⁻¹ ∉ S`, so `b = (act (y * (rOf x)⁻¹) v', ...)`!

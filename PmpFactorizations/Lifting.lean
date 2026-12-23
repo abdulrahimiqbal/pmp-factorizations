@@ -123,19 +123,23 @@ theorem exactFactorization3_double_coset_lift
       ∀ g : K, (yCase2 dc h2) * g * (yCase2 dc h2)⁻¹ ∈ H ↔ g ∈ H := by
     intro dc h2 g
     set u := (hconj (conjH (rep dc)) h2 (hconjH_card (rep dc))).choose
-    have hu := (hconj (conjH (rep dc)) h2 (hconjH_card (rep dc))).choose_spec
+    have hu : ∀ x : K, x ∈ conjH (rep dc) ↔ (u : K)⁻¹ * x * (u : K) ∈ H :=
+      (hconj (conjH (rep dc)) h2 (hconjH_card (rep dc))).choose_spec
     have hspec := hu (u.1 * g * u.1⁻¹)
     have hlhs : rep dc * (u.1 * g * u.1⁻¹) * (rep dc)⁻¹ =
         (rep dc * u.1) * g * (rep dc * u.1)⁻¹ := by group
     have hrhs : u.1⁻¹ * (u.1 * g * u.1⁻¹) * u.1 = g := by group
-    simpa [yCase2, conjH, hlhs, hrhs] using hspec
+    change (rep dc * u.1) * g * (rep dc * u.1)⁻¹ ∈ H ↔ g ∈ H
+    rw [← hlhs, ← hrhs]
+    exact hspec
   have hyCase2_dc : ∀ dc (h2 : conjH (rep dc) ≤ L), q (yCase2 dc h2) = dc := by
     intro dc h2
-    rw [← hrep_mem dc]
-    exact Quotient.sound ⟨1, H.one_mem,
-      (hconj (conjH (rep dc)) h2 (hconjH_card (rep dc))).choose.1,
-      (hconj (conjH (rep dc)) h2 (hconjH_card (rep dc))).choose.2,
-      by dsimp [yCase2]; group⟩
+    calc q (yCase2 dc h2) = q (rep dc) :=
+          Quotient.sound ⟨1, H.one_mem,
+            (hconj (conjH (rep dc)) h2 (hconjH_card (rep dc))).choose.1,
+            (hconj (conjH (rep dc)) h2 (hconjH_card (rep dc))).choose.2,
+            by dsimp [yCase2]; group⟩
+      _ = dc := hrep_mem dc
   let Bloc (dc : Quotient (dcSetoid H L)) : Finset K :=
     if h2 : conjH (rep dc) ≤ L then
       D.image (fun d : L => yCase2 dc h2 * (d : K))
@@ -147,21 +151,22 @@ theorem exactFactorization3_double_coset_lift
     dsimp only [Bloc] at hb
     split_ifs at hb with h2
     · rcases Finset.mem_image.mp hb with ⟨d, _, rfl⟩
-      rw [← hyCase2_dc dc h2]
-      exact Quotient.sound ⟨1, H.one_mem, d.1, d.2, by group⟩
+      calc q (yCase2 dc h2 * (d : K)) = q (yCase2 dc h2) :=
+            Quotient.sound ⟨1, H.one_mem, d.1, d.2, by group⟩
+        _ = dc := hyCase2_dc dc h2
     · rcases Finset.mem_image.mp hb with ⟨⟨h', d⟩, hhd, rfl⟩
       rcases Finset.mem_product.mp hhd with ⟨hh', _⟩
       have hh'H : h' ∈ H := (Finset.mem_filter.mp hh').2
-      rw [← hrep_mem dc]
-      exact Quotient.sound ⟨1, H.one_mem, h' * d.1,
-        L.mul_mem (hHL hh'H) d.2, by group⟩
+      calc q (rep dc * h' * (d : K)) = q (rep dc) :=
+            Quotient.sound ⟨1, H.one_mem, h' * d.1, L.mul_mem (hHL hh'H) d.2, by group⟩
+        _ = dc := hrep_mem dc
   -- Key property 2: for any `h ∈ H`, `b ∈ Bloc dc`, `c ∈ C`, `h * b * c` lies in double coset `dc`!
   have hmul_dc : ∀ dc h b c, h ∈ Hfin → b ∈ Bloc dc → c ∈ Cfin → q (h * b * c) = dc := by
     intro dc h b c hh hb hc
     have hhH : h ∈ H := (Finset.mem_filter.mp hh).2
     rcases Finset.mem_image.mp hc with ⟨cL, _, rfl⟩
-    rw [← hBloc_dc dc b hb]
-    exact Quotient.sound ⟨h, hhH, cL.1, cL.2, rfl⟩
+    calc q (h * b * (cL : K)) = q b := Quotient.sound ⟨h, hhH, cL.1, cL.2, rfl⟩
+      _ = dc := hBloc_dc dc b hb
   -- Define global `B := DC.biUnion Bloc`.
   let B : Finset K := DC.biUnion Bloc
   refine ⟨B, ?_⟩
@@ -184,17 +189,17 @@ theorem exactFactorization3_double_coset_lift
     rcases Finset.mem_image.mp hc1 with ⟨c1L, hc1L, rfl⟩
     rcases Finset.mem_image.mp hc2 with ⟨c2L, hc2L, rfl⟩
     dsimp only [Bloc] at hb1_loc hb2_loc
-    split_ifs at hb1_loc hb2_loc with h2
+    split_ifs at hb1_loc hb2_loc with hcase2
     · -- Case 2: `b_i = y * d_i` with `y⁻¹ H y = H`.
       rcases Finset.mem_image.mp hb1_loc with ⟨d1, hd1, rfl⟩
       rcases Finset.mem_image.mp hb2_loc with ⟨d2, hd2, rfl⟩
-      set y := yCase2 dc1 h2
+      set y := yCase2 dc1 hcase2
       have h1'H : y⁻¹ * h1 * y ∈ H := by
-        have h := (hyCase2_norm dc1 h2 (y⁻¹ * h1 * y)).mp
+        have h := (hyCase2_norm dc1 hcase2 (y⁻¹ * h1 * y)).mp
         have hrew : y * (y⁻¹ * h1 * y) * y⁻¹ = h1 := by group
         rw [hrew] at h; exact h hh1H
       have h2'H : y⁻¹ * h2 * y ∈ H := by
-        have h := (hyCase2_norm dc1 h2 (y⁻¹ * h2 * y)).mp
+        have h := (hyCase2_norm dc1 hcase2 (y⁻¹ * h2 * y)).mp
         have hrew : y * (y⁻¹ * h2 * y) * y⁻¹ = h2 := by group
         rw [hrew] at h; exact h hh2H
       let a1L : L := ⟨y⁻¹ * h1 * y, hHL h1'H⟩
@@ -246,7 +251,7 @@ theorem exactFactorization3_double_coset_lift
           (L.mul_mem (L.mul_mem (hHL hh2'H) d2.2) c2L.2)
           (L.inv_mem (L.mul_mem (L.mul_mem (hHL hh1'H) d1.2) c1L.2))
       have htriv : x⁻¹ * (h2⁻¹ * h1) * x = 1 :=
-        (hdichot x).resolve_left h2 _ hconj_mem hL_mem
+        (hdichot x).resolve_left hcase2 _ hconj_mem hL_mem
       have hh_eq : h1 = h2 := by
         have h12 : h2⁻¹ * h1 = 1 := by
           have := congrArg (fun z => x * z * x⁻¹) htriv
@@ -274,7 +279,7 @@ theorem exactFactorization3_double_coset_lift
     have hdc_mem : dc ∈ DC := Finset.mem_image_of_mem q (Finset.mem_univ g)
     have hq_eq : q g = q (rep dc) := (hrep_mem dc).symm
     have hdecomp : ∃ h ∈ H, ∃ l ∈ L, g = h * rep dc * l := Quotient.exact hq_eq
-    rcases hdecomp with ⟨h0, hh0H, l0, hl0L, rfl⟩
+    rcases hdecomp with ⟨h0, hh0H, l0, hl0L, hg_eq⟩
     by_cases h2 : conjH (rep dc) ≤ L
     · -- Case 2: `rep dc = y * u⁻¹`, so `h0 * rep dc * l0 = h0 * y * (u⁻¹ * l0) = y * (y⁻¹ * h0 * y) * (u⁻¹ * l0)`.
       set y := yCase2 dc h2
@@ -303,6 +308,7 @@ theorem exactFactorization3_double_coset_lift
         _ = y * ((y⁻¹ * h0 * y) * (u.1⁻¹ * l0)) := by rw [hval]
         _ = h0 * (y * u.1⁻¹) * l0 := by group
         _ = h0 * rep dc * l0 := by rw [← hy_eq]
+        _ = g := hg_eq.symm
     · -- Case 1: factor `l0 ∈ L` directly as `a * d * c`!
       rcases hL.2 ⟨l0, hl0L⟩ with ⟨⟨⟨a, ha⟩, ⟨d, hd⟩, ⟨c, hc⟩⟩, hadc⟩
       have haH : (a : K) ∈ H := (hA a).mp ha
@@ -318,6 +324,7 @@ theorem exactFactorization3_double_coset_lift
       calc h0 * (rep dc * (a : K) * (d : K)) * (c : K)
           = h0 * rep dc * ((a : K) * (d : K) * (c : K)) := by group
         _ = h0 * rep dc * l0 := by rw [hval]
+        _ = g := hg_eq.symm
 
 open Classical in
 /-- **Quotient Pullback Lemma**:
@@ -468,12 +475,13 @@ theorem exactFactorization3_nonconjugate
     rcases Finset.mem_image.mp hb1 with ⟨dc1, _, rfl⟩
     rcases Finset.mem_image.mp hb2 with ⟨dc2, _, rfl⟩
     have hdc : dc1 = dc2 := by
-      rw [← Quotient.out_eq dc1, ← Quotient.out_eq dc2]
-      have h1 : q (h1 * Quotient.out dc1 * l1) = q (Quotient.out dc1) :=
-        Quotient.sound ⟨h1, hh1H, l1, hl1L, rfl⟩
-      have h2 : q (h2 * Quotient.out dc2 * l2) = q (Quotient.out dc2) :=
-        Quotient.sound ⟨h2, hh2H, l2, hl2L, rfl⟩
-      rw [← h1, ← h2, heq']
+      calc dc1 = q (Quotient.out dc1) := (Quotient.out_eq dc1).symm
+        _ = q (h1 * Quotient.out dc1 * l1) :=
+            (Quotient.sound ⟨h1, hh1H, l1, hl1L, rfl⟩).symm
+        _ = q (h2 * Quotient.out dc2 * l2) := congrArg q heq'
+        _ = q (Quotient.out dc2) :=
+            Quotient.sound ⟨h2, hh2H, l2, hl2L, rfl⟩
+        _ = dc2 := Quotient.out_eq dc2
     subst hdc
     have hrel : (h2⁻¹ * h1) * Quotient.out dc1 = Quotient.out dc1 * (l2 * l1⁻¹) := by
       calc (h2⁻¹ * h1) * Quotient.out dc1
@@ -492,9 +500,9 @@ theorem exactFactorization3_nonconjugate
     have hdc_mem : dc ∈ DC := Finset.mem_image_of_mem q (Finset.mem_univ g)
     have hdecomp : ∃ h ∈ H, ∃ l ∈ L, g = h * Quotient.out dc * l :=
       Quotient.exact (Quotient.out_eq dc).symm
-    rcases hdecomp with ⟨h, hhH, l, hlL, rfl⟩
+    rcases hdecomp with ⟨h, hhH, l, hlL, hg_eq⟩
     refine ⟨(⟨h, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hhH⟩⟩,
       ⟨Quotient.out dc, Finset.mem_image_of_mem _ hdc_mem⟩,
-      ⟨l, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hlL⟩⟩), rfl⟩
+      ⟨l, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hlL⟩⟩), hg_eq.symm⟩
 
 end PmpFactorizations
