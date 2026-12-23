@@ -597,6 +597,7 @@ theorem norm_rook_gives_cyc_and_dih
     let t_el : T := ⟨QExt.mulGL z_t (memNormSubgroup_ne_zero hzt_ns.1), ⟨z_t, hzt_ns.1, rfl⟩⟩
     have ht_not : t_el ∉ S := by
       rintro ⟨z, hz, hEq⟩
+      change QExt.mulGL z_t (memNormSubgroup_ne_zero hzt_ns.1) = _ at hEq
       have := mulGL_inj hEq
       subst this
       exact hzt_ns.2 hz.2
@@ -650,11 +651,11 @@ theorem norm_rook_gives_cyc_and_dih
           show Aff2.act (s * t_el) ![1, 0] ≠ c • ![1, 0]
           have h1 : (![1, 0] : Fin 2 → ZMod p) = QExt.toVec (QExt.qone (δ := δ)) := by
             ext i; fin_cases i <;> rfl
-          rw [h1]
-          have hact : Aff2.act (s * t_el) (QExt.toVec QExt.qone) =
+          have hact : Aff2.act (s * t_el) ![1, 0] =
               QExt.toVec (QExt.qmul (QExt.qmul z z_t) QExt.qone) := by
+            rw [h1]
             simp only [Aff2.act, Subgroup.coe_mul, hs, show t_el.1 = QExt.mulGL z_t _ from rfl,
-              QExt.mulGL_mul]
+              QExt.mulGL_mul, QExt.mulGL]
             exact QExt.mulMat_mulVec _ _
           rw [hact]
           exact norm_avoids_line (by
@@ -685,7 +686,7 @@ theorem norm_rook_gives_cyc_and_dih
         ext i; fin_cases i <;> rfl
       by_cases hsq : IsSquare (QExt.norm (wS x))
       · have hrS : rOf x ∈ D.S := by
-          refine ⟨QExt.qinv (wS x), ?_, by simp [rOf, dif_pos hsq]⟩
+          refine ⟨QExt.qinv (wS x), ?_, by simp [rOf, hsq]⟩
           rw [QExt.norm_qinv _ (memNormSubgroup_ne_zero (hwS_norm x))]
           exact ⟨memNormSubgroup_inv (hwS_norm x),
             (isSquare_inv_iff (memNormSubgroup_ne_zero (hwS_norm x))).mpr hsq⟩
@@ -695,7 +696,7 @@ theorem norm_rook_gives_cyc_and_dih
             rw [QExt.norm_qinv _ (memNormSubgroup_ne_zero (hwS_norm x))]
             exact inv_ne_zero (memNormSubgroup_ne_zero (hwS_norm x))
           have hrinv : ((rOf x)⁻¹ : T).1 = QExt.mulGL (wS x) (memNormSubgroup_ne_zero (hwS_norm x)) := by
-            have hrval : (rOf x).1 = QExt.mulGL (QExt.qinv (wS x)) hqinv0 := by simp [rOf, dif_pos hsq]
+            have hrval : (rOf x).1 = QExt.mulGL (QExt.qinv (wS x)) hqinv0 := by simp [rOf, hsq]
             show ((rOf x).1)⁻¹ = _
             rw [hrval]
             apply inv_eq_of_mul_eq_one_right
@@ -703,7 +704,7 @@ theorem norm_rook_gives_cyc_and_dih
             apply Units.ext
             show QExt.mulMat (QExt.qmul (QExt.qinv (wS x)) (wS x)) = 1
             rw [QExt.qinv_qmul _ (memNormSubgroup_ne_zero (hwS_norm x)), QExt.mulMat_one]
-          simp only [Aff2.act, hrinv]
+          simp only [Aff2.act, hrinv, QExt.mulGL]
           rw [QExt.mulMat_mulVec, QExt.qmul_one]
         simp only [Index2Data.phi, if_pos hrS, hact, D, B2, basisFromQExt, QExt.toVec, wS]
         ext <;> (simp [mul_assoc, mul_inv_cancel₀ hz₀_im]; try ring)
@@ -714,7 +715,7 @@ theorem norm_rook_gives_cyc_and_dih
         have hr_notS : rOf x ∉ D.S := by
           rintro ⟨z, hz, hEq⟩
           have hrval : (rOf x).1 = QExt.mulGL (QExt.qinv (QExt.qneg (wS x))) hqneg_inv0 := by
-            simp [rOf, dif_neg hsq]
+            simp [rOf, hsq]
           rw [hrval] at hEq
           have hz_eq := mulGL_inj hEq
           subst hz_eq
@@ -726,7 +727,7 @@ theorem norm_rook_gives_cyc_and_dih
           rw [h1]
           have hrinv : ((rOf x)⁻¹ : T).1 = QExt.mulGL (QExt.qneg (wS x)) hqneg0 := by
             have hrval : (rOf x).1 = QExt.mulGL (QExt.qinv (QExt.qneg (wS x))) hqneg_inv0 := by
-              simp [rOf, dif_neg hsq]
+              simp [rOf, hsq]
             show ((rOf x).1)⁻¹ = _
             rw [hrval]
             apply inv_eq_of_mul_eq_one_right
@@ -734,7 +735,7 @@ theorem norm_rook_gives_cyc_and_dih
             apply Units.ext
             show QExt.mulMat (QExt.qmul (QExt.qinv (QExt.qneg (wS x))) (QExt.qneg (wS x))) = 1
             rw [QExt.qinv_qmul _ hqneg0, QExt.mulMat_one]
-          simp only [Aff2.act, hrinv]
+          simp only [Aff2.act, hrinv, QExt.mulGL]
           rw [QExt.mulMat_mulVec, QExt.qmul_one]
         simp only [Index2Data.phi, if_neg hr_notS, hact, D, B2, basisFromQExt, QExt.toVec,
           QExt.qneg, wS]
@@ -837,17 +838,19 @@ theorem norm_rook_gives_cyc_and_dih
           show Aff2.act (s * t_el) ![1, 0] ≠ c • ![1, 0]
           have h1 : (![1, 0] : Fin 2 → ZMod p) = QExt.toVec (QExt.qone (δ := δ)) := by
             ext i; fin_cases i <;> rfl
-          rw [h1]
-          have hact : Aff2.act (s * t_el) (QExt.toVec QExt.qone) =
+          have hact : Aff2.act (s * t_el) ![1, 0] =
               QExt.toVec (QExt.qmul (QExt.qmul z z_t) (QExt.conj QExt.qone)) := by
+            rw [h1]
             have hst : (s * t_el).1 = QExt.mulGL (QExt.qmul z z_t)
-                (by rw [QExt.norm_mul]; exact mul_ne_zero (memNormSubgroup_ne_zero hz.1)
-                  (memNormSubgroup_ne_zero hzt_ns.1)) * QExt.conjGL := by
-              rw [Subgroup.coe_mul, hs, show t_el.1 = QExt.mulGL z_t _ * QExt.conjGL from rfl,
+                (by
+                  rw [QExt.norm_mul]
+                  exact mul_ne_zero (memNormSubgroup_ne_zero hz.1)
+                    (memNormSubgroup_ne_zero hzt_ns.1)) * QExt.conjGL := by
+              rw [Subgroup.coe_mul, hs,
+                show t_el.1 = QExt.mulGL z_t (memNormSubgroup_ne_zero hzt_ns.1) * QExt.conjGL from rfl,
                 ← mul_assoc, QExt.mulGL_mul]
-            simp only [Aff2.act, hst, Units.val_mul, ← Matrix.mulVec_mulVec]
-            rw [show (QExt.conjGL : Matrix (Fin 2) (Fin 2) (ZMod p)) = QExt.conjMat from rfl,
-              QExt.conjMat_mulVec]
+            simp only [Aff2.act, hst, Units.val_mul, QExt.mulGL, QExt.conjGL, ← Matrix.mulVec_mulVec]
+            rw [QExt.conjMat_mulVec]
             exact QExt.mulMat_mulVec _ _
           rw [hact]
           have hcq1 : QExt.conj (QExt.qone (p := p) (δ := δ)) = QExt.qone := by
@@ -890,7 +893,7 @@ theorem norm_rook_gives_cyc_and_dih
         ext i; fin_cases i <;> rfl
       by_cases hsq : IsSquare (QExt.norm (wS x))
       · have hrS : rOf x ∈ D.S := by
-          refine ⟨QExt.qinv (wS x), ?_, by simp [rOf, dif_pos hsq]⟩
+          refine ⟨QExt.qinv (wS x), ?_, by simp [rOf, hsq]⟩
           rw [QExt.norm_qinv _ (memNormSubgroup_ne_zero (hwS_norm x))]
           exact ⟨memNormSubgroup_inv (hwS_norm x),
             (isSquare_inv_iff (memNormSubgroup_ne_zero (hwS_norm x))).mpr hsq⟩
@@ -901,7 +904,7 @@ theorem norm_rook_gives_cyc_and_dih
             exact inv_ne_zero (memNormSubgroup_ne_zero (hwS_norm x))
           have hrinv : ((rOf x)⁻¹ : T).1 =
               QExt.mulGL (wS x) (memNormSubgroup_ne_zero (hwS_norm x)) := by
-            have hrval : (rOf x).1 = QExt.mulGL (QExt.qinv (wS x)) hqinv0 := by simp [rOf, dif_pos hsq]
+            have hrval : (rOf x).1 = QExt.mulGL (QExt.qinv (wS x)) hqinv0 := by simp [rOf, hsq]
             show ((rOf x).1)⁻¹ = _
             rw [hrval]
             apply inv_eq_of_mul_eq_one_right
@@ -909,7 +912,7 @@ theorem norm_rook_gives_cyc_and_dih
             apply Units.ext
             show QExt.mulMat (QExt.qmul (QExt.qinv (wS x)) (wS x)) = 1
             rw [QExt.qinv_qmul _ (memNormSubgroup_ne_zero (hwS_norm x)), QExt.mulMat_one]
-          simp only [Aff2.act, hrinv]
+          simp only [Aff2.act, hrinv, QExt.mulGL]
           rw [QExt.mulMat_mulVec, QExt.qmul_one]
         simp only [Index2Data.phi, if_pos hrS, hact, D, B2, basisFromQExt, QExt.toVec, wS]
         ext <;> (simp [mul_assoc, mul_inv_cancel₀ hz₀_im]; try ring)
@@ -921,7 +924,7 @@ theorem norm_rook_gives_cyc_and_dih
         have hr_notS : rOf x ∉ D.S := by
           rintro ⟨z, hz, hEq⟩
           have hrval : (rOf x).1 = QExt.mulGL (QExt.qinv wn) hwn_inv0 *
-              QExt.conjGL := by simp [rOf, dif_neg hsq, wn]
+              QExt.conjGL := by simp [rOf, hsq, wn]
           rw [hrval] at hEq
           exact mulGL_ne_mulGL_conjGL hp hnsδ hEq.symm
         have hact : Aff2.act (rOf x)⁻¹ ![1, 0] = QExt.toVec (QExt.qneg (wS x)) := by
@@ -930,7 +933,7 @@ theorem norm_rook_gives_cyc_and_dih
               QExt.mulGL (QExt.qneg (wS x)) (by rw [QExt.norm_neg]; exact memNormSubgroup_ne_zero (hwS_norm x)) *
               QExt.conjGL := by
             have hrval : (rOf x).1 = QExt.mulGL (QExt.qinv wn) hwn_inv0 * QExt.conjGL := by
-              simp [rOf, dif_neg hsq, wn]
+              simp [rOf, hsq, wn]
             show ((rOf x).1)⁻¹ = _
             rw [hrval, mul_inv_rev, QExt.conjGL_inv]
             have hinv_inv : (QExt.mulGL (QExt.qinv wn) hwn_inv0)⁻¹ = QExt.mulGL wn hwn0 := by
@@ -944,9 +947,8 @@ theorem norm_rook_gives_cyc_and_dih
             show QExt.mulMat (QExt.conj wn) * QExt.conjMat =
               QExt.mulMat (QExt.qneg (wS x)) * QExt.conjMat
             rw [show QExt.conj wn = QExt.qneg (wS x) from QExt.conj_conj (QExt.qneg (wS x))]
-          simp only [Aff2.act, hrinv, Units.val_mul, ← Matrix.mulVec_mulVec]
-          rw [show (QExt.conjGL : Matrix (Fin 2) (Fin 2) (ZMod p)) = QExt.conjMat from rfl,
-            QExt.conjMat_mulVec, QExt.mulMat_mulVec]
+          simp only [Aff2.act, hrinv, Units.val_mul, QExt.mulGL, QExt.conjGL, ← Matrix.mulVec_mulVec]
+          rw [QExt.conjMat_mulVec, QExt.mulMat_mulVec]
           have hcq1 : QExt.conj (QExt.qone (p := p) (δ := δ)) = QExt.qone := by
             ext <;> simp [QExt.conj, QExt.qone]
           rw [hcq1, QExt.qmul_one]
