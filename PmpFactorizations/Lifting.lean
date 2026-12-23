@@ -129,9 +129,10 @@ theorem exactFactorization3_double_coset_lift
     have hlhs : rep dc * (u.1 * g * u.1⁻¹) * (rep dc)⁻¹ =
         (rep dc * u.1) * g * (rep dc * u.1)⁻¹ := by group
     have hrhs : u.1⁻¹ * (u.1 * g * u.1⁻¹) * u.1 = g := by group
-    change (rep dc * u.1) * g * (rep dc * u.1)⁻¹ ∈ H ↔ g ∈ H
-    rw [← hlhs, ← hrhs]
-    exact hspec
+    have hspec' : rep dc * (u.1 * g * u.1⁻¹) * (rep dc)⁻¹ ∈ H ↔
+        u.1⁻¹ * (u.1 * g * u.1⁻¹) * u.1 ∈ H := hspec
+    rw [hlhs, hrhs] at hspec'
+    exact hspec'
   have hyCase2_dc : ∀ dc (h2 : conjH (rep dc) ≤ L), q (yCase2 dc h2) = dc := by
     intro dc h2
     calc q (yCase2 dc h2) = q (rep dc) :=
@@ -271,7 +272,7 @@ theorem exactFactorization3_double_coset_lift
         (a₂ := (⟨a2L, (hA a2L).mpr hh2'H⟩, ⟨d2, hd2⟩, ⟨c2L, hc2L⟩)) heqL
       simp only [Prod.mk.injEq, Subtype.mk.injEq] at hinj ⊢
       have hh'_eq : h1' = h2' := congrArg Subtype.val hinj.1
-      refine ⟨rfl, ?_, congrArg Subtype.val hinj.2.2⟩
+      refine ⟨trivial, ?_, congrArg Subtype.val hinj.2.2⟩
       rw [hh'_eq, hinj.2.1]
   · -- SURJECTIVITY
     intro g
@@ -284,7 +285,7 @@ theorem exactFactorization3_double_coset_lift
     · -- Case 2: `rep dc = y * u⁻¹`, so `h0 * rep dc * l0 = h0 * y * (u⁻¹ * l0) = y * (y⁻¹ * h0 * y) * (u⁻¹ * l0)`.
       set y := yCase2 dc h2
       set u := (hconj (conjH (rep dc)) h2 (hconjH_card (rep dc))).choose
-      have hy_eq : rep dc = y * u.1⁻¹ := by dsimp [y, yCase2]; group
+      have hy_eq : rep dc = y * u.1⁻¹ := by dsimp [y, yCase2, u]; group
       have h0'H : y⁻¹ * h0 * y ∈ H := by
         have h := (hyCase2_norm dc h2 (y⁻¹ * h0 * y)).mp
         have hrew : y * (y⁻¹ * h0 * y) * y⁻¹ = h0 := by group
@@ -475,12 +476,14 @@ theorem exactFactorization3_nonconjugate
     rcases Finset.mem_image.mp hb1 with ⟨dc1, _, rfl⟩
     rcases Finset.mem_image.mp hb2 with ⟨dc2, _, rfl⟩
     have hdc : dc1 = dc2 := by
+      have hq1 : q (h1 * Quotient.out dc1 * l1) = q (Quotient.out dc1) :=
+        Quotient.sound ⟨h1, hh1H, l1, hl1L, rfl⟩
+      have hq2 : q (h2 * Quotient.out dc2 * l2) = q (Quotient.out dc2) :=
+        Quotient.sound ⟨h2, hh2H, l2, hl2L, rfl⟩
       calc dc1 = q (Quotient.out dc1) := (Quotient.out_eq dc1).symm
-        _ = q (h1 * Quotient.out dc1 * l1) :=
-            (Quotient.sound ⟨h1, hh1H, l1, hl1L, rfl⟩).symm
+        _ = q (h1 * Quotient.out dc1 * l1) := hq1.symm
         _ = q (h2 * Quotient.out dc2 * l2) := congrArg q heq'
-        _ = q (Quotient.out dc2) :=
-            Quotient.sound ⟨h2, hh2H, l2, hl2L, rfl⟩
+        _ = q (Quotient.out dc2) := hq2
         _ = dc2 := Quotient.out_eq dc2
     subst hdc
     have hrel : (h2⁻¹ * h1) * Quotient.out dc1 = Quotient.out dc1 * (l2 * l1⁻¹) := by

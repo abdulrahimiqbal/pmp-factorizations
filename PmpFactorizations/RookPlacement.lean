@@ -304,7 +304,7 @@ theorem index2_rook_factorization
         rw [Aff2.act_mul, add_comm (Aff2.act y (Aff2.act (rOf x)⁻¹ v')),
           ← Aff2.act_add, (hphi_notS x hrS).2, Aff2.act_smul]
         exact hcx
-    ext
+    apply Aff2.ext
     · simpa [Aff2.mul_vec, Aff2.mul_lin, cOf, add_assoc] using hprod_vec
     · simpa [Aff2.mul_lin, cOf] using hprod_lin
   · -- Case `y ∉ S`: `y = s * t` with `s = y * t⁻¹ ∈ S`, so `y • e₁` is complementary to `e₁`!
@@ -347,7 +347,7 @@ theorem index2_rook_factorization
               ⟨_, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hbS⟩, rfl⟩), rfl⟩
         rw [hb_eq, zero_add, (hphi_notS x hrS).1, hσx, Aff2.act_smul]
         exact hcz
-    ext
+    apply Aff2.ext
     · simpa [Aff2.mul_vec, Aff2.mul_lin, cOf, add_assoc] using hprod_vec
     · simpa [Aff2.mul_lin, cOf] using hprod_lin
 
