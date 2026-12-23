@@ -793,26 +793,25 @@ theorem all_proth5_primes_factorization (a : ℕ) (ha : 2 ≤ a)
 
 instance : Fact (Nat.Prime 7) := ⟨by norm_num⟩
 
-/-- Helper to construct a unit in `GL(2, ZMod 7)` from a concrete invertible 2×2 matrix. -/
-def gl7 (a b c d : ZMod 7) (hdet : a * d - b * c ≠ 0) : GL2 7 where
+/-- Helper to construct a unit in `GL(2, ZMod 7)` from a concrete invertible 2×2 matrix
+together with its explicit inverse determinant `invd : ZMod 7` (avoiding `ZMod.inv` in kernel reduction). -/
+def gl7 (a b c d invd : ZMod 7) (hdet : (a * d - b * c) * invd = 1) : GL2 7 where
   val := !![a, b; c, d]
-  inv := let invd := (a * d - b * c)⁻¹; !![d * invd, -b * invd; -c * invd, a * invd]
+  inv := !![d * invd, -b * invd; -c * invd, a * invd]
   val_inv := by
-    have hinv : (a * d - b * c) * (a * d - b * c)⁻¹ = 1 := mul_inv_cancel₀ hdet
     ext i j; fin_cases i <;> fin_cases j <;>
       simp [Matrix.mul_apply, Fin.sum_univ_two]
-    · linear_combination hinv
+    · linear_combination hdet
     · ring
     · ring
-    · linear_combination hinv
+    · linear_combination hdet
   inv_val := by
-    have hinv : (a * d - b * c) * (a * d - b * c)⁻¹ = 1 := mul_inv_cancel₀ hdet
     ext i j; fin_cases i <;> fin_cases j <;>
       simp [Matrix.mul_apply, Fin.sum_univ_two]
-    · linear_combination hinv
+    · linear_combination hdet
     · ring
     · ring
-    · linear_combination hinv
+    · linear_combination hdet
 
 /-- Fast `ℕ`-quadruple representation of `2×2` matrices over `ZMod 7` for sub-millisecond kernel checks. -/
 abbrev Quad7 := ℕ × ℕ × ℕ × ℕ
@@ -940,7 +939,7 @@ theorem cert_p7_Q16 : HasSubgroupPmpFactorization (Aff2 7 grp_Q16) 7 := by
                   rw [← Matrix.mul_assoc]; rfl
             _ = M' := by simp
         rw [heq, hM'q]; exact hq' }
-  let t_el : grp_Q16 := ⟨gl7 1 1 5 6 (by decide), by decide⟩
+  let t_el : grp_Q16 := ⟨gl7 1 1 5 6 1 (by decide), by decide⟩
   have ht_q : toQuad7 (t_el.1 : Matrix (Fin 2) (Fin 2) (ZMod 7)) = (1, 1, 5, 6) := by decide
   have htinv_q : toQuad7 (t_el⁻¹.1 : Matrix (Fin 2) (Fin 2) (ZMod 7)) = (6, 6, 2, 1) := by decide
   let B2 : Basis2 7 :=
@@ -950,7 +949,7 @@ theorem cert_p7_Q16 : HasSubgroupPmpFactorization (Aff2 7 grp_Q16) 7 := by
       coord₁ := fun v => v 0 - v 1 * (5 : ZMod 7) * (1 : ZMod 7)
       decomp := fun v => by
         ext i; fin_cases i
-        · simp; ring
+        · simp
         · simp [mul_assoc, show (5 : ZMod 7) * (3 : ZMod 7) = 1 by decide]
       unique := fun a b h => by
         have h0 := congrFun h 0; have h1 := congrFun h 1
@@ -964,7 +963,9 @@ theorem cert_p7_Q16 : HasSubgroupPmpFactorization (Aff2 7 grp_Q16) 7 := by
     { S := S
       decS := fun g => inferInstanceAs (Decidable (toQuad7 (g.1 : Matrix (Fin 2) (Fin 2) (ZMod 7)) ∈ listS_Q16))
       t := t_el
-      ht_not_mem := by decide
+      ht_not_mem := by
+        change toQuad7 (t_el.1 : Matrix (Fin 2) (Fin 2) (ZMod 7)) ∉ listS_Q16
+        rw [ht_q]; decide
       hindex2 := by
         intro r
         change toQuad7 (r.1 : Matrix (Fin 2) (Fin 2) (ZMod 7)) ∈ listS_Q16 ∨
@@ -1015,13 +1016,13 @@ theorem cert_p7_Q16 : HasSubgroupPmpFactorization (Aff2 7 grp_Q16) 7 := by
       left_inv := by decide
       right_inv := by decide }
   let rOf : ZMod 7 → grp_Q16 := fun x => match x.val with
-    | 0 => ⟨gl7 6 0 0 6 (by decide), by decide⟩
-    | 1 => ⟨gl7 6 4 3 1 (by decide), by decide⟩
-    | 2 => ⟨gl7 5 2 1 2 (by decide), by decide⟩
-    | 3 => ⟨gl7 1 1 5 6 (by decide), by decide⟩
-    | 4 => ⟨gl7 6 6 2 1 (by decide), by decide⟩
-    | 5 => ⟨gl7 0 6 1 3 (by decide), by decide⟩
-    | 6 => ⟨gl7 1 3 4 6 (by decide), by decide⟩
+    | 0 => ⟨gl7 6 0 0 6 1 (by decide), by decide⟩
+    | 1 => ⟨gl7 6 4 3 1 1 (by decide), by decide⟩
+    | 2 => ⟨gl7 5 2 1 2 1 (by decide), by decide⟩
+    | 3 => ⟨gl7 1 1 5 6 1 (by decide), by decide⟩
+    | 4 => ⟨gl7 6 6 2 1 1 (by decide), by decide⟩
+    | 5 => ⟨gl7 0 6 1 3 1 (by decide), by decide⟩
+    | 6 => ⟨gl7 1 3 4 6 1 (by decide), by decide⟩
     | _ => 1
   have hrook : ∀ x : ZMod 7, D.phi ![1, 0] (rOf x) = (x, σ x) := by
     intro x; fin_cases x <;> decide
@@ -1101,7 +1102,7 @@ theorem cert_p7_C16 : HasSubgroupPmpFactorization (Aff2 7 grp_C16) 7 := by
                   rw [← Matrix.mul_assoc]; rfl
             _ = M' := by simp
         rw [heq, hM'q]; exact hq' }
-  let t_el : grp_C16 := ⟨gl7 3 6 5 5 (by decide), by decide⟩
+  let t_el : grp_C16 := ⟨gl7 3 6 5 5 6 (by decide), by decide⟩
   have ht_q : toQuad7 (t_el.1 : Matrix (Fin 2) (Fin 2) (ZMod 7)) = (3, 6, 5, 5) := by decide
   have htinv_q : toQuad7 (t_el⁻¹.1 : Matrix (Fin 2) (Fin 2) (ZMod 7)) = (2, 6, 5, 4) := by decide
   let B2 : Basis2 7 :=
@@ -1111,7 +1112,7 @@ theorem cert_p7_C16 : HasSubgroupPmpFactorization (Aff2 7 grp_C16) 7 := by
       coord₁ := fun v => v 0 - v 1 * (3 : ZMod 7) * (3 : ZMod 7)
       decomp := fun v => by
         ext i; fin_cases i
-        · simp; ring
+        · simp
         · simp [mul_assoc, show (3 : ZMod 7) * (5 : ZMod 7) = 1 by decide]
       unique := fun a b h => by
         have h0 := congrFun h 0; have h1 := congrFun h 1
@@ -1125,7 +1126,9 @@ theorem cert_p7_C16 : HasSubgroupPmpFactorization (Aff2 7 grp_C16) 7 := by
     { S := S
       decS := fun g => inferInstanceAs (Decidable (toQuad7 (g.1 : Matrix (Fin 2) (Fin 2) (ZMod 7)) ∈ listS_C16))
       t := t_el
-      ht_not_mem := by decide
+      ht_not_mem := by
+        change toQuad7 (t_el.1 : Matrix (Fin 2) (Fin 2) (ZMod 7)) ∉ listS_C16
+        rw [ht_q]; decide
       hindex2 := by
         intro r
         change toQuad7 (r.1 : Matrix (Fin 2) (Fin 2) (ZMod 7)) ∈ listS_C16 ∨
@@ -1176,13 +1179,13 @@ theorem cert_p7_C16 : HasSubgroupPmpFactorization (Aff2 7 grp_C16) 7 := by
       left_inv := by decide
       right_inv := by decide }
   let rOf : ZMod 7 → grp_C16 := fun x => match x.val with
-    | 0 => ⟨gl7 6 0 0 6 (by decide), by decide⟩
-    | 1 => ⟨gl7 2 6 5 4 (by decide), by decide⟩
-    | 2 => ⟨gl7 0 5 3 4 (by decide), by decide⟩
-    | 3 => ⟨gl7 4 4 1 3 (by decide), by decide⟩
-    | 4 => ⟨gl7 3 3 6 4 (by decide), by decide⟩
-    | 5 => ⟨gl7 0 2 4 3 (by decide), by decide⟩
-    | 6 => ⟨gl7 6 1 2 4 (by decide), by decide⟩
+    | 0 => ⟨gl7 6 0 0 6 1 (by decide), by decide⟩
+    | 1 => ⟨gl7 2 6 5 4 6 (by decide), by decide⟩
+    | 2 => ⟨gl7 0 5 3 4 6 (by decide), by decide⟩
+    | 3 => ⟨gl7 4 4 1 3 1 (by decide), by decide⟩
+    | 4 => ⟨gl7 3 3 6 4 1 (by decide), by decide⟩
+    | 5 => ⟨gl7 0 2 4 3 6 (by decide), by decide⟩
+    | 6 => ⟨gl7 6 1 2 4 1 (by decide), by decide⟩
     | _ => 1
   have hrook : ∀ x : ZMod 7, D.phi ![1, 0] (rOf x) = (x, σ x) := by
     intro x; fin_cases x <;> decide
