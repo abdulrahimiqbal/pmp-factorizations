@@ -209,6 +209,7 @@ lemma exists_nonsquare (hp : p ≠ 2) : ∃ δ : ZMod p, ¬ IsSquare δ := by
   exact hδ ⟨r, hr.symm⟩
 
 end QExt
+end QExt
 
 /-!
 ## Norm Subgroups `Tcyc` and `Tdih` and the Shared-Orbit Rook-Placement Theorem
@@ -654,9 +655,10 @@ theorem norm_rook_gives_cyc_and_dih
           have hact : Aff2.act (s * t_el) ![1, 0] =
               QExt.toVec (QExt.qmul (QExt.qmul z z_t) QExt.qone) := by
             rw [h1]
-            simp only [Aff2.act, Subgroup.coe_mul, hs, show t_el.1 = QExt.mulGL z_t _ from rfl,
+            simp only [Aff2.act, Subgroup.coe_mul, hs,
+              show t_el.1 = QExt.mulGL z_t (memNormSubgroup_ne_zero hzt_ns.1) from rfl,
               QExt.mulGL_mul, QExt.mulGL]
-            exact QExt.mulMat_mulVec _ _
+            exact QExt.mulMat_mulVec (QExt.qmul z z_t) QExt.qone
           rw [hact]
           exact norm_avoids_line (by
             rw [QExt.qmul_one, QExt.norm_mul]
