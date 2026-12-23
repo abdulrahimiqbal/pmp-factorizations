@@ -657,7 +657,7 @@ theorem norm_rook_gives_cyc_and_dih
             rw [h1]
             simp only [Aff2.act, Subgroup.coe_mul, hs,
               show t_el.1 = QExt.mulGL z_t (memNormSubgroup_ne_zero hzt_ns.1) from rfl,
-              QExt.mulGL_mul, QExt.mulGL]
+              Units.val_mul, QExt.mulGL, QExt.mulMat_mul]
             exact QExt.mulMat_mulVec (QExt.qmul z z_t) QExt.qone
           rw [hact]
           exact norm_avoids_line (by
