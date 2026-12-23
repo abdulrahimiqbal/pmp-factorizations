@@ -65,8 +65,8 @@ lemma indexSubgroup_index (p d : ℕ) [Fact p.Prime] (hd : 0 < d) (hdvd : d ∣ 
       have hdvd' := orderOf_dvd_of_zpow_eq_one hz
       rw [hord_g] at hdvd'
       have hdiff0 : ((d * k1.1 : ℕ) : ℤ) - ((d * k2.1 : ℕ) : ℤ) = 0 := by
-        by_contra hne
-        have habs := Int.le_of_dvd (Int.abs_pos.mpr hne) (Int.dvd_natAbs.mpr (by simpa using hdvd'))
+        rcases hdvd' with ⟨t, ht⟩
+        have ht0 : t = 0 := by nlinarith
         omega
       have hmul_eq : d * k1.1 = d * k2.1 := by omega
       exact Fin.ext (Nat.eq_of_mul_eq_mul_left hd hmul_eq)
@@ -518,20 +518,19 @@ theorem all_primes_1_mod_12_index3 (p : ℕ) [Fact p.Prime] (h12 : p % 12 = 1) :
   · -- Finite cases `p < 74`, `p % 12 = 1`, `p.Prime` ⇒ `p ∈ {13, 37, 61, 73}`!
     have hcases : p = 13 ∨ p = 37 ∨ p = 61 ∨ p = 73 := by
       have hle : p ≤ 73 := by omega
-      interval_cases p <;> simp_all
-      all_goals exact absurd hp_prime (by norm_num)
+      interval_cases p <;> first | omega | (exfalso; exact absurd hp_prime (by norm_num))
     rcases hcases with rfl | rfl | rfl | rfl
     · refine ⟨(8 : ZMod 13), ?_, cert_sylow_p13⟩
-      refine ⟨⟨Units.mk0 8 (by decide), rfl, by decide⟩,
+      refine ⟨⟨Units.mk0 8 (by decide), rfl, by apply Units.ext; decide⟩,
         not_isSquare_of_euler (by decide) (by decide)⟩
     · refine ⟨(8 : ZMod 37), ?_, cert_d3_p37⟩
-      refine ⟨⟨Units.mk0 8 (by decide), rfl, by decide⟩,
+      refine ⟨⟨Units.mk0 8 (by decide), rfl, by apply Units.ext; decide⟩,
         not_isSquare_of_euler (by decide) (by decide)⟩
     · refine ⟨(8 : ZMod 61), ?_, cert_d3_p61⟩
-      refine ⟨⟨Units.mk0 8 (by decide), rfl, by decide⟩,
+      refine ⟨⟨Units.mk0 8 (by decide), rfl, by apply Units.ext; decide⟩,
         not_isSquare_of_euler (by decide) (by decide)⟩
-    · refine ⟨(10 : ZMod 73), ?_, cert_d3_p73⟩
-      refine ⟨⟨Units.mk0 10 (by decide), rfl, by decide⟩,
+    · refine ⟨(52 : ZMod 73), ?_, cert_d3_p73⟩
+      refine ⟨⟨Units.mk0 52 (by decide), rfl, by apply Units.ext; decide⟩,
         not_isSquare_of_euler (by decide) (by decide)⟩
 
 /-- **COMPLETE PROTH-3 CLOSURE (`p = 3 · 2^a + 1`, `a ≥ 2`)**:
@@ -737,11 +736,13 @@ theorem all_proth5_primes_factorization (a : ℕ) (ha : 2 ≤ a)
       all_goals try exact Or.inr rfl
       all_goals exact absurd hp_prime (by norm_num)
     rcases ha_cases with rfl | rfl
-    · subst hp
+    · have hp41 : p = 41 := by omega
+      subst hp41
       refine ⟨(27 : ZMod 41), ?_, cert_sylow_p41⟩
-      refine ⟨⟨Units.mk0 27 (by decide), rfl, by decide⟩,
+      refine ⟨⟨Units.mk0 27 (by decide), rfl, by apply Units.ext; decide⟩,
         not_isSquare_of_euler (by decide) (by decide)⟩
-    · subst hp
+    · have hp641 : p = 641 := by omega
+      subst hp641
       refine ⟨(243 : ZMod 641), ?_, cert_proth5_p641⟩
       have hδ_euler : (243 : ZMod 641) ^ ((641 - 1) / 2) = -1 := by
         have h := powModFuel_cast 641 12 243 320 (by decide)
@@ -773,56 +774,132 @@ def gl7 (a b c d : ZMod 7) (hdet : a * d - b * c ≠ 0) : GL2 7 where
     ext i j; fin_cases i <;> fin_cases j <;>
       simp [Matrix.mul_apply, Fin.sum_univ_two] <;> field_simp [hdet] <;> ring
 
-/-- Sylow 2-subgroup `Q_16 ≤ SL(2, 7)` (Kabenyuk 2021, Section 8 Question #1). -/
-def matSet_Q16 : Finset (Matrix (Fin 2) (Fin 2) (ZMod 7)) :=
-  {!![(1 : ZMod 7), 0; 0, 1], !![(0 : ZMod 7), 6; 1, 3], !![(6 : ZMod 7), 4; 3, 1], !![(4 : ZMod 7), 6; 1, 0], !![(6 : ZMod 7), 0; 0, 6], !![(0 : ZMod 7), 1; 6, 4], !![(1 : ZMod 7), 3; 4, 6], !![(3 : ZMod 7), 1; 6, 0], !![(1 : ZMod 7), 1; 5, 6], !![(2 : ZMod 7), 1; 2, 5], !![(5 : ZMod 7), 2; 1, 2], !![(6 : ZMod 7), 5; 1, 1], !![(6 : ZMod 7), 6; 2, 1], !![(5 : ZMod 7), 6; 5, 2], !![(2 : ZMod 7), 5; 6, 5], !![(1 : ZMod 7), 2; 6, 6]}
+/-- Fast `ℕ`-quadruple representation of `2×2` matrices over `ZMod 7` for sub-millisecond kernel checks. -/
+abbrev Quad7 := ℕ × ℕ × ℕ × ℕ
 
-def matSetS_Q16 : Finset (Matrix (Fin 2) (Fin 2) (ZMod 7)) :=
-  {!![(1 : ZMod 7), 0; 0, 1], !![(0 : ZMod 7), 6; 1, 3], !![(6 : ZMod 7), 4; 3, 1], !![(4 : ZMod 7), 6; 1, 0], !![(6 : ZMod 7), 0; 0, 6], !![(0 : ZMod 7), 1; 6, 4], !![(1 : ZMod 7), 3; 4, 6], !![(3 : ZMod 7), 1; 6, 0]}
+def toQuad7 (M : Matrix (Fin 2) (Fin 2) (ZMod 7)) : Quad7 :=
+  ((M 0 0).val, (M 0 1).val, (M 1 0).val, (M 1 1).val)
+
+def ofQuad7 (q : Quad7) : Matrix (Fin 2) (Fin 2) (ZMod 7) :=
+  !![(q.1 : ZMod 7), (q.2.1 : ZMod 7); (q.2.2.1 : ZMod 7), (q.2.2.2 : ZMod 7)]
+
+def mulQuad7 (q1 q2 : Quad7) : Quad7 :=
+  let (a1, b1, c1, d1) := q1
+  let (a2, b2, c2, d2) := q2
+  ((a1 * a2 + b1 * c2) % 7, (a1 * b2 + b1 * d2) % 7,
+   (c1 * a2 + d1 * c2) % 7, (c1 * b2 + d1 * d2) % 7)
+
+lemma toQuad7_mul (M N : Matrix (Fin 2) (Fin 2) (ZMod 7)) :
+    toQuad7 (M * N) = mulQuad7 (toQuad7 M) (toQuad7 N) := by
+  simp only [toQuad7, mulQuad7, Matrix.mul_apply, Fin.sum_univ_two, ZMod.val_add, ZMod.val_mul,
+    ← Nat.add_mod]
+
+lemma toQuad7_one : toQuad7 (1 : Matrix (Fin 2) (Fin 2) (ZMod 7)) = (1, 0, 0, 1) := by decide
+
+lemma toQuad7_ofQuad7 {q : Quad7} (h1 : q.1 < 7) (h2 : q.2.1 < 7) (h3 : q.2.2.1 < 7) (h4 : q.2.2.2 < 7) :
+    toQuad7 (ofQuad7 q) = q := by
+  simp only [toQuad7, ofQuad7, Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
+    Matrix.head_cons, ZMod.val_natCast_of_lt h1, ZMod.val_natCast_of_lt h2,
+    ZMod.val_natCast_of_lt h3, ZMod.val_natCast_of_lt h4]
+
+lemma toQuad7_inj {M N : Matrix (Fin 2) (Fin 2) (ZMod 7)} (h : toQuad7 M = toQuad7 N) : M = N := by
+  simp only [toQuad7, Prod.mk.injEq] at h
+  ext i j; fin_cases i <;> fin_cases j
+  · exact ZMod.val_injective 7 h.1
+  · exact ZMod.val_injective 7 h.2.1
+  · exact ZMod.val_injective 7 h.2.2.1
+  · exact ZMod.val_injective 7 h.2.2.2
+
+lemma mulVec_avoids_e1 {M : Matrix (Fin 2) (Fin 2) (ZMod 7)} {u0 v0 : ℕ}
+    (hne : ((toQuad7 M).2.2.1 * u0 + (toQuad7 M).2.2.2 * v0) % 7 ≠ 0)
+    (c : ZMod 7) : Matrix.mulVec M ![(u0 : ZMod 7), (v0 : ZMod 7)] ≠ c • ![1, 0] := by
+  intro h
+  have h1 := congrFun h 1
+  simp only [Matrix.mulVec, dotProduct, Fin.sum_univ_two, Matrix.cons_val_zero,
+    Matrix.cons_val_one, Matrix.head_cons, Pi.smul_apply, smul_eq_mul, mul_zero] at h1
+  have hval := congrArg ZMod.val h1
+  simp only [ZMod.val_add, ZMod.val_mul, ZMod.val_natCast, ← Nat.add_mod, ZMod.val_zero] at hval
+  have hmod : ((M 1 0).val * u0 + (M 1 1).val * v0) % 7 = 0 := by
+    have : ((M 1 0).val * (u0 % 7) + (M 1 1).val * (v0 % 7)) % 7 =
+        ((M 1 0).val * u0 + (M 1 1).val * v0) % 7 := by
+      rw [Nat.add_mod, Nat.mul_mod, Nat.mod_mod, ← Nat.mul_mod,
+        Nat.mul_mod (M 1 1).val, Nat.mod_mod, ← Nat.mul_mod, ← Nat.add_mod]
+    rw [← this]; exact hval
+  exact hne hmod
+
+/-- Sylow 2-subgroup `Q_16 ≤ SL(2, 7)` (Kabenyuk 2021, Section 8 Question #1). -/
+def list_Q16 : List Quad7 :=
+  [(1,0,0,1), (0,6,1,3), (6,4,3,1), (4,6,1,0), (6,0,0,6), (0,1,6,4), (1,3,4,6), (3,1,6,0),
+   (1,1,5,6), (2,1,2,5), (5,2,1,2), (6,5,1,1), (6,6,2,1), (5,6,5,2), (2,5,6,5), (1,2,6,6)]
+
+def listS_Q16 : List Quad7 :=
+  [(1,0,0,1), (0,6,1,3), (6,4,3,1), (4,6,1,0), (6,0,0,6), (0,1,6,4), (1,3,4,6), (3,1,6,0)]
 
 def grp_Q16 : Subgroup (GL2 7) where
-  carrier := { g | (g : Matrix (Fin 2) (Fin 2) (ZMod 7)) ∈ matSet_Q16 }
+  carrier := { g | toQuad7 (g : Matrix (Fin 2) (Fin 2) (ZMod 7)) ∈ list_Q16 }
   mul_mem' := by
     intro a b ha hb
-    change (a : Matrix (Fin 2) (Fin 2) (ZMod 7)) * (b : Matrix (Fin 2) (Fin 2) (ZMod 7)) ∈ matSet_Q16
-    have h : ∀ M1 ∈ matSet_Q16, ∀ M2 ∈ matSet_Q16, M1 * M2 ∈ matSet_Q16 := by decide
+    change toQuad7 ((a : Matrix (Fin 2) (Fin 2) (ZMod 7)) * (b : Matrix (Fin 2) (Fin 2) (ZMod 7))) ∈ list_Q16
+    rw [toQuad7_mul]
+    have h : ∀ q1 ∈ list_Q16, ∀ q2 ∈ list_Q16, mulQuad7 q1 q2 ∈ list_Q16 := by decide
     exact h _ ha _ hb
-  one_mem' := by decide
+  one_mem' := by
+    change toQuad7 (1 : Matrix (Fin 2) (Fin 2) (ZMod 7)) ∈ list_Q16
+    rw [toQuad7_one]; decide
   inv_mem' := by
     intro a ha
-    change ((a⁻¹ : GL2 7) : Matrix (Fin 2) (Fin 2) (ZMod 7)) ∈ matSet_Q16
-    have h : ∀ M ∈ matSet_Q16, ∃ M' ∈ matSet_Q16, M * M' = 1 := by decide
-    rcases h _ ha with ⟨M', hM', hmul⟩
+    change toQuad7 ((a⁻¹ : GL2 7) : Matrix (Fin 2) (Fin 2) (ZMod 7)) ∈ list_Q16
+    have h : ∀ q ∈ list_Q16, ∃ q' ∈ list_Q16,
+        q'.1 < 7 ∧ q'.2.1 < 7 ∧ q'.2.2.1 < 7 ∧ q'.2.2.2 < 7 ∧
+        mulQuad7 q q' = (1, 0, 0, 1) := by decide
+    rcases h _ ha with ⟨q', hq', h1, h2, h3, h4, hmul⟩
+    let M' := ofQuad7 q'
+    have hM'q : toQuad7 M' = q' := toQuad7_ofQuad7 h1 h2 h3 h4
+    have hprod : (a : Matrix (Fin 2) (Fin 2) (ZMod 7)) * M' = 1 := by
+      apply toQuad7_inj; rw [toQuad7_mul, hM'q, hmul, toQuad7_one]
     have heq : ((a⁻¹ : GL2 7) : Matrix (Fin 2) (Fin 2) (ZMod 7)) = M' := by
       calc ((a⁻¹ : GL2 7) : Matrix (Fin 2) (Fin 2) (ZMod 7))
           = ((a⁻¹ : GL2 7) : Matrix (Fin 2) (Fin 2) (ZMod 7)) * ((a : Matrix (Fin 2) (Fin 2) (ZMod 7)) * M') := by
-              rw [hmul, Matrix.mul_one]
+              rw [hprod, Matrix.mul_one]
         _ = (((a⁻¹ * a : GL2 7) : Matrix (Fin 2) (Fin 2) (ZMod 7))) * M' := by
               rw [← Matrix.mul_assoc]; rfl
         _ = M' := by simp
-    rw [heq]; exact hM'
+    rw [heq, hM'q]; exact hq'
 
 theorem cert_p7_Q16 : HasSubgroupPmpFactorization (Aff2 7 grp_Q16) 7 := by
   let S : Subgroup grp_Q16 :=
-    { carrier := { g | (g.1 : Matrix (Fin 2) (Fin 2) (ZMod 7)) ∈ matSetS_Q16 }
+    { carrier := { g | toQuad7 (g.1 : Matrix (Fin 2) (Fin 2) (ZMod 7)) ∈ listS_Q16 }
       mul_mem' := by
         intro a b ha hb
-        have h : ∀ M1 ∈ matSetS_Q16, ∀ M2 ∈ matSetS_Q16, M1 * M2 ∈ matSetS_Q16 := by decide
+        change toQuad7 ((a.1 : Matrix (Fin 2) (Fin 2) (ZMod 7)) * (b.1 : Matrix (Fin 2) (Fin 2) (ZMod 7))) ∈ listS_Q16
+        rw [toQuad7_mul]
+        have h : ∀ q1 ∈ listS_Q16, ∀ q2 ∈ listS_Q16, mulQuad7 q1 q2 ∈ listS_Q16 := by decide
         exact h _ ha _ hb
-      one_mem' := by decide
+      one_mem' := by
+        change toQuad7 (1 : Matrix (Fin 2) (Fin 2) (ZMod 7)) ∈ listS_Q16
+        rw [toQuad7_one]; decide
       inv_mem' := by
         intro a ha
-        have h : ∀ M ∈ matSetS_Q16, ∃ M' ∈ matSetS_Q16, M * M' = 1 := by decide
-        rcases h _ ha with ⟨M', hM', hmul⟩
+        change toQuad7 ((a⁻¹.1 : GL2 7) : Matrix (Fin 2) (Fin 2) (ZMod 7)) ∈ listS_Q16
+        have h : ∀ q ∈ listS_Q16, ∃ q' ∈ listS_Q16,
+            q'.1 < 7 ∧ q'.2.1 < 7 ∧ q'.2.2.1 < 7 ∧ q'.2.2.2 < 7 ∧
+            mulQuad7 q q' = (1, 0, 0, 1) := by decide
+        rcases h _ ha with ⟨q', hq', h1, h2, h3, h4, hmul⟩
+        let M' := ofQuad7 q'
+        have hM'q : toQuad7 M' = q' := toQuad7_ofQuad7 h1 h2 h3 h4
+        have hprod : (a.1 : Matrix (Fin 2) (Fin 2) (ZMod 7)) * M' = 1 := by
+          apply toQuad7_inj; rw [toQuad7_mul, hM'q, hmul, toQuad7_one]
         have heq : ((a⁻¹.1 : GL2 7) : Matrix (Fin 2) (Fin 2) (ZMod 7)) = M' := by
           calc ((a⁻¹.1 : GL2 7) : Matrix (Fin 2) (Fin 2) (ZMod 7))
               = ((a⁻¹.1 : GL2 7) : Matrix (Fin 2) (Fin 2) (ZMod 7)) * ((a.1 : Matrix (Fin 2) (Fin 2) (ZMod 7)) * M') := by
-                  rw [hmul, Matrix.mul_one]
+                  rw [hprod, Matrix.mul_one]
             _ = (((a⁻¹ * a : grp_Q16).1 : Matrix (Fin 2) (Fin 2) (ZMod 7))) * M' := by
                   rw [← Matrix.mul_assoc]; rfl
             _ = M' := by simp
-        rw [heq]; exact hM' }
+        rw [heq, hM'q]; exact hq' }
   let t_el : grp_Q16 := ⟨gl7 1 1 5 6 (by decide), by decide⟩
+  have ht_q : toQuad7 (t_el.1 : Matrix (Fin 2) (Fin 2) (ZMod 7)) = (1, 1, 5, 6) := by decide
+  have htinv_q : toQuad7 (t_el⁻¹.1 : Matrix (Fin 2) (Fin 2) (ZMod 7)) = (6, 6, 2, 1) := by decide
   let B2 : Basis2 7 :=
     { e₀ := ![(1 : ZMod 7), 3]
       e₁ := ![1, 0]
@@ -838,49 +915,56 @@ theorem cert_p7_Q16 : HasSubgroupPmpFactorization (Aff2 7 grp_Q16) 7 := by
         rw [ha] at h0; simp at h0; exact ⟨ha, h0⟩ }
   let D : Index2Data 7 grp_Q16 :=
     { S := S
-      decS := fun g => inferInstanceAs (Decidable ((g.1 : Matrix (Fin 2) (Fin 2) (ZMod 7)) ∈ matSetS_Q16))
+      decS := fun g => inferInstanceAs (Decidable (toQuad7 (g.1 : Matrix (Fin 2) (Fin 2) (ZMod 7)) ∈ listS_Q16))
       t := t_el
       ht_not_mem := by decide
       hindex2 := by
         intro r
-        have h : ∀ M ∈ matSet_Q16, M ∈ matSetS_Q16 ∨
-            M * ((t_el⁻¹.1 : GL2 7) : Matrix (Fin 2) (Fin 2) (ZMod 7)) ∈ matSetS_Q16 := by decide
+        change toQuad7 (r.1 : Matrix (Fin 2) (Fin 2) (ZMod 7)) ∈ listS_Q16 ∨
+          toQuad7 ((r.1 : Matrix (Fin 2) (Fin 2) (ZMod 7)) * (t_el⁻¹.1 : Matrix (Fin 2) (Fin 2) (ZMod 7))) ∈ listS_Q16
+        rw [toQuad7_mul, htinv_q]
+        have h : ∀ q ∈ list_Q16, q ∈ listS_Q16 ∨ mulQuad7 q (6, 6, 2, 1) ∈ listS_Q16 := by decide
         exact h _ r.2
       hS_normal := by
         intro s hs
-        have h : ∀ M ∈ matSetS_Q16,
-            ((t_el.1 : GL2 7) : Matrix (Fin 2) (Fin 2) (ZMod 7)) * M *
-            ((t_el⁻¹.1 : GL2 7) : Matrix (Fin 2) (Fin 2) (ZMod 7)) ∈ matSetS_Q16 := by decide
+        change toQuad7 ((t_el.1 : Matrix (Fin 2) (Fin 2) (ZMod 7)) * (s.1 : Matrix (Fin 2) (Fin 2) (ZMod 7)) *
+          (t_el⁻¹.1 : Matrix (Fin 2) (Fin 2) (ZMod 7))) ∈ listS_Q16
+        rw [toQuad7_mul, toQuad7_mul, ht_q, htinv_q]
+        have h : ∀ q ∈ listS_Q16, mulQuad7 (mulQuad7 (1, 1, 5, 6) q) (6, 6, 2, 1) ∈ listS_Q16 := by decide
         exact h _ hs
       B2 := B2
       he₀_avoids_S := by
         intro s hs c
-        have h : ∀ M ∈ matSetS_Q16, ∀ c : ZMod 7, Matrix.mulVec M B2.e₀ ≠ c • B2.e₁ := by decide
-        exact h _ hs c
+        apply mulVec_avoids_e1 (u0 := 1) (v0 := 3)
+        have h : ∀ q ∈ listS_Q16, (q.2.2.1 * 1 + q.2.2.2 * 3) % 7 ≠ 0 := by decide
+        exact h _ hs
       he₁_avoids_St := by
         intro s hs c
-        have h : ∀ M ∈ matSetS_Q16, ∀ c : ZMod 7,
-            Matrix.mulVec (M * (t_el.1 : Matrix (Fin 2) (Fin 2) (ZMod 7))) B2.e₁ ≠ c • B2.e₁ := by decide
-        exact h _ hs c }
+        apply mulVec_avoids_e1 (u0 := 1) (v0 := 0)
+        change ((toQuad7 ((s.1 : Matrix (Fin 2) (Fin 2) (ZMod 7)) * (t_el.1 : Matrix (Fin 2) (Fin 2) (ZMod 7)))).2.2.1 * 1 +
+          (toQuad7 ((s.1 : Matrix (Fin 2) (Fin 2) (ZMod 7)) * (t_el.1 : Matrix (Fin 2) (Fin 2) (ZMod 7)))).2.2.2 * 0) % 7 ≠ 0
+        rw [toQuad7_mul, ht_q]
+        have h : ∀ q ∈ listS_Q16, ((mulQuad7 q (1, 1, 5, 6)).2.2.1 * 1 + (mulQuad7 q (1, 1, 5, 6)).2.2.2 * 0) % 7 ≠ 0 := by decide
+        exact h _ hs }
   let σ : ZMod 7 ≃ ZMod 7 :=
     { toFun := fun x => match x.val with
         | 0 => (6 : ZMod 7)
-    | 1 => (2 : ZMod 7)
-    | 2 => (0 : ZMod 7)
-    | 3 => (4 : ZMod 7)
-    | 4 => (3 : ZMod 7)
-    | 5 => (1 : ZMod 7)
-    | 6 => (5 : ZMod 7)
-    | _ => 0
+        | 1 => (2 : ZMod 7)
+        | 2 => (0 : ZMod 7)
+        | 3 => (4 : ZMod 7)
+        | 4 => (3 : ZMod 7)
+        | 5 => (1 : ZMod 7)
+        | 6 => (5 : ZMod 7)
+        | _ => 0
       invFun := fun y => match y.val with
         | 0 => (2 : ZMod 7)
-    | 1 => (5 : ZMod 7)
-    | 2 => (1 : ZMod 7)
-    | 3 => (4 : ZMod 7)
-    | 4 => (3 : ZMod 7)
-    | 5 => (6 : ZMod 7)
-    | 6 => (0 : ZMod 7)
-    | _ => 0
+        | 1 => (5 : ZMod 7)
+        | 2 => (1 : ZMod 7)
+        | 3 => (4 : ZMod 7)
+        | 4 => (3 : ZMod 7)
+        | 5 => (6 : ZMod 7)
+        | 6 => (0 : ZMod 7)
+        | _ => 0
       left_inv := by decide
       right_inv := by decide }
   let rOf : ZMod 7 → grp_Q16 := fun x => match x.val with
@@ -892,60 +976,84 @@ theorem cert_p7_Q16 : HasSubgroupPmpFactorization (Aff2 7 grp_Q16) 7 := by
     | 5 => ⟨gl7 0 6 1 3 (by decide), by decide⟩
     | 6 => ⟨gl7 1 3 4 6 (by decide), by decide⟩
     | _ => 1
-  have hrook : ∀ x : ZMod 7, D.phi ![1, 0] (rOf x) = (x, σ x) := by decide
+  have hrook : ∀ x : ZMod 7, D.phi ![1, 0] (rOf x) = (x, σ x) := by
+    intro x; fin_cases x <;> decide
   rcases D.index2_rook_factorization ![1, 0] σ rOf hrook with ⟨A, B, C, hA, hAc, _, hCc, hfac⟩
   exact ⟨Aff2.lineSubgroup ![1, 0], A, B, C, hA, hAc, hCc, hfac⟩
 
 /-- Minimal transitive cyclic subgroup `C_16 ≤ GL(2, 7)`. -/
-def matSet_C16 : Finset (Matrix (Fin 2) (Fin 2) (ZMod 7)) :=
-  {!![(1 : ZMod 7), 0; 0, 1], !![(4 : ZMod 7), 6; 5, 6], !![(4 : ZMod 7), 4; 1, 3], !![(1 : ZMod 7), 6; 5, 3], !![(6 : ZMod 7), 0; 0, 6], !![(3 : ZMod 7), 1; 2, 1], !![(3 : ZMod 7), 3; 6, 4], !![(6 : ZMod 7), 1; 2, 4], !![(3 : ZMod 7), 6; 5, 5], !![(0 : ZMod 7), 5; 3, 4], !![(4 : ZMod 7), 2; 4, 0], !![(5 : ZMod 7), 1; 2, 3], !![(4 : ZMod 7), 1; 2, 2], !![(0 : ZMod 7), 2; 4, 3], !![(3 : ZMod 7), 5; 3, 0], !![(2 : ZMod 7), 6; 5, 4]}
+def list_C16 : List Quad7 :=
+  [(1,0,0,1), (4,6,5,6), (4,4,1,3), (1,6,5,3), (6,0,0,6), (3,1,2,1), (3,3,6,4), (6,1,2,4),
+   (3,6,5,5), (0,5,3,4), (4,2,4,0), (5,1,2,3), (4,1,2,2), (0,2,4,3), (3,5,3,0), (2,6,5,4)]
 
-def matSetS_C16 : Finset (Matrix (Fin 2) (Fin 2) (ZMod 7)) :=
-  {!![(1 : ZMod 7), 0; 0, 1], !![(4 : ZMod 7), 6; 5, 6], !![(4 : ZMod 7), 4; 1, 3], !![(1 : ZMod 7), 6; 5, 3], !![(6 : ZMod 7), 0; 0, 6], !![(3 : ZMod 7), 1; 2, 1], !![(3 : ZMod 7), 3; 6, 4], !![(6 : ZMod 7), 1; 2, 4]}
+def listS_C16 : List Quad7 :=
+  [(1,0,0,1), (4,6,5,6), (4,4,1,3), (1,6,5,3), (6,0,0,6), (3,1,2,1), (3,3,6,4), (6,1,2,4)]
 
 def grp_C16 : Subgroup (GL2 7) where
-  carrier := { g | (g : Matrix (Fin 2) (Fin 2) (ZMod 7)) ∈ matSet_C16 }
+  carrier := { g | toQuad7 (g : Matrix (Fin 2) (Fin 2) (ZMod 7)) ∈ list_C16 }
   mul_mem' := by
     intro a b ha hb
-    change (a : Matrix (Fin 2) (Fin 2) (ZMod 7)) * (b : Matrix (Fin 2) (Fin 2) (ZMod 7)) ∈ matSet_C16
-    have h : ∀ M1 ∈ matSet_C16, ∀ M2 ∈ matSet_C16, M1 * M2 ∈ matSet_C16 := by decide
+    change toQuad7 ((a : Matrix (Fin 2) (Fin 2) (ZMod 7)) * (b : Matrix (Fin 2) (Fin 2) (ZMod 7))) ∈ list_C16
+    rw [toQuad7_mul]
+    have h : ∀ q1 ∈ list_C16, ∀ q2 ∈ list_C16, mulQuad7 q1 q2 ∈ list_C16 := by decide
     exact h _ ha _ hb
-  one_mem' := by decide
+  one_mem' := by
+    change toQuad7 (1 : Matrix (Fin 2) (Fin 2) (ZMod 7)) ∈ list_C16
+    rw [toQuad7_one]; decide
   inv_mem' := by
     intro a ha
-    change ((a⁻¹ : GL2 7) : Matrix (Fin 2) (Fin 2) (ZMod 7)) ∈ matSet_C16
-    have h : ∀ M ∈ matSet_C16, ∃ M' ∈ matSet_C16, M * M' = 1 := by decide
-    rcases h _ ha with ⟨M', hM', hmul⟩
+    change toQuad7 ((a⁻¹ : GL2 7) : Matrix (Fin 2) (Fin 2) (ZMod 7)) ∈ list_C16
+    have h : ∀ q ∈ list_C16, ∃ q' ∈ list_C16,
+        q'.1 < 7 ∧ q'.2.1 < 7 ∧ q'.2.2.1 < 7 ∧ q'.2.2.2 < 7 ∧
+        mulQuad7 q q' = (1, 0, 0, 1) := by decide
+    rcases h _ ha with ⟨q', hq', h1, h2, h3, h4, hmul⟩
+    let M' := ofQuad7 q'
+    have hM'q : toQuad7 M' = q' := toQuad7_ofQuad7 h1 h2 h3 h4
+    have hprod : (a : Matrix (Fin 2) (Fin 2) (ZMod 7)) * M' = 1 := by
+      apply toQuad7_inj; rw [toQuad7_mul, hM'q, hmul, toQuad7_one]
     have heq : ((a⁻¹ : GL2 7) : Matrix (Fin 2) (Fin 2) (ZMod 7)) = M' := by
       calc ((a⁻¹ : GL2 7) : Matrix (Fin 2) (Fin 2) (ZMod 7))
           = ((a⁻¹ : GL2 7) : Matrix (Fin 2) (Fin 2) (ZMod 7)) * ((a : Matrix (Fin 2) (Fin 2) (ZMod 7)) * M') := by
-              rw [hmul, Matrix.mul_one]
+              rw [hprod, Matrix.mul_one]
         _ = (((a⁻¹ * a : GL2 7) : Matrix (Fin 2) (Fin 2) (ZMod 7))) * M' := by
               rw [← Matrix.mul_assoc]; rfl
         _ = M' := by simp
-    rw [heq]; exact hM'
+    rw [heq, hM'q]; exact hq'
 
 theorem cert_p7_C16 : HasSubgroupPmpFactorization (Aff2 7 grp_C16) 7 := by
   let S : Subgroup grp_C16 :=
-    { carrier := { g | (g.1 : Matrix (Fin 2) (Fin 2) (ZMod 7)) ∈ matSetS_C16 }
+    { carrier := { g | toQuad7 (g.1 : Matrix (Fin 2) (Fin 2) (ZMod 7)) ∈ listS_C16 }
       mul_mem' := by
         intro a b ha hb
-        have h : ∀ M1 ∈ matSetS_C16, ∀ M2 ∈ matSetS_C16, M1 * M2 ∈ matSetS_C16 := by decide
+        change toQuad7 ((a.1 : Matrix (Fin 2) (Fin 2) (ZMod 7)) * (b.1 : Matrix (Fin 2) (Fin 2) (ZMod 7))) ∈ listS_C16
+        rw [toQuad7_mul]
+        have h : ∀ q1 ∈ listS_C16, ∀ q2 ∈ listS_C16, mulQuad7 q1 q2 ∈ listS_C16 := by decide
         exact h _ ha _ hb
-      one_mem' := by decide
+      one_mem' := by
+        change toQuad7 (1 : Matrix (Fin 2) (Fin 2) (ZMod 7)) ∈ listS_C16
+        rw [toQuad7_one]; decide
       inv_mem' := by
         intro a ha
-        have h : ∀ M ∈ matSetS_C16, ∃ M' ∈ matSetS_C16, M * M' = 1 := by decide
-        rcases h _ ha with ⟨M', hM', hmul⟩
+        change toQuad7 ((a⁻¹.1 : GL2 7) : Matrix (Fin 2) (Fin 2) (ZMod 7)) ∈ listS_C16
+        have h : ∀ q ∈ listS_C16, ∃ q' ∈ listS_C16,
+            q'.1 < 7 ∧ q'.2.1 < 7 ∧ q'.2.2.1 < 7 ∧ q'.2.2.2 < 7 ∧
+            mulQuad7 q q' = (1, 0, 0, 1) := by decide
+        rcases h _ ha with ⟨q', hq', h1, h2, h3, h4, hmul⟩
+        let M' := ofQuad7 q'
+        have hM'q : toQuad7 M' = q' := toQuad7_ofQuad7 h1 h2 h3 h4
+        have hprod : (a.1 : Matrix (Fin 2) (Fin 2) (ZMod 7)) * M' = 1 := by
+          apply toQuad7_inj; rw [toQuad7_mul, hM'q, hmul, toQuad7_one]
         have heq : ((a⁻¹.1 : GL2 7) : Matrix (Fin 2) (Fin 2) (ZMod 7)) = M' := by
           calc ((a⁻¹.1 : GL2 7) : Matrix (Fin 2) (Fin 2) (ZMod 7))
               = ((a⁻¹.1 : GL2 7) : Matrix (Fin 2) (Fin 2) (ZMod 7)) * ((a.1 : Matrix (Fin 2) (Fin 2) (ZMod 7)) * M') := by
-                  rw [hmul, Matrix.mul_one]
+                  rw [hprod, Matrix.mul_one]
             _ = (((a⁻¹ * a : grp_C16).1 : Matrix (Fin 2) (Fin 2) (ZMod 7))) * M' := by
                   rw [← Matrix.mul_assoc]; rfl
             _ = M' := by simp
-        rw [heq]; exact hM' }
+        rw [heq, hM'q]; exact hq' }
   let t_el : grp_C16 := ⟨gl7 3 6 5 5 (by decide), by decide⟩
+  have ht_q : toQuad7 (t_el.1 : Matrix (Fin 2) (Fin 2) (ZMod 7)) = (3, 6, 5, 5) := by decide
+  have htinv_q : toQuad7 (t_el⁻¹.1 : Matrix (Fin 2) (Fin 2) (ZMod 7)) = (2, 6, 5, 4) := by decide
   let B2 : Basis2 7 :=
     { e₀ := ![(3 : ZMod 7), 5]
       e₁ := ![1, 0]
@@ -961,49 +1069,56 @@ theorem cert_p7_C16 : HasSubgroupPmpFactorization (Aff2 7 grp_C16) 7 := by
         rw [ha] at h0; simp at h0; exact ⟨ha, h0⟩ }
   let D : Index2Data 7 grp_C16 :=
     { S := S
-      decS := fun g => inferInstanceAs (Decidable ((g.1 : Matrix (Fin 2) (Fin 2) (ZMod 7)) ∈ matSetS_C16))
+      decS := fun g => inferInstanceAs (Decidable (toQuad7 (g.1 : Matrix (Fin 2) (Fin 2) (ZMod 7)) ∈ listS_C16))
       t := t_el
       ht_not_mem := by decide
       hindex2 := by
         intro r
-        have h : ∀ M ∈ matSet_C16, M ∈ matSetS_C16 ∨
-            M * ((t_el⁻¹.1 : GL2 7) : Matrix (Fin 2) (Fin 2) (ZMod 7)) ∈ matSetS_C16 := by decide
+        change toQuad7 (r.1 : Matrix (Fin 2) (Fin 2) (ZMod 7)) ∈ listS_C16 ∨
+          toQuad7 ((r.1 : Matrix (Fin 2) (Fin 2) (ZMod 7)) * (t_el⁻¹.1 : Matrix (Fin 2) (Fin 2) (ZMod 7))) ∈ listS_C16
+        rw [toQuad7_mul, htinv_q]
+        have h : ∀ q ∈ list_C16, q ∈ listS_C16 ∨ mulQuad7 q (2, 6, 5, 4) ∈ listS_C16 := by decide
         exact h _ r.2
       hS_normal := by
         intro s hs
-        have h : ∀ M ∈ matSetS_C16,
-            ((t_el.1 : GL2 7) : Matrix (Fin 2) (Fin 2) (ZMod 7)) * M *
-            ((t_el⁻¹.1 : GL2 7) : Matrix (Fin 2) (Fin 2) (ZMod 7)) ∈ matSetS_C16 := by decide
+        change toQuad7 ((t_el.1 : Matrix (Fin 2) (Fin 2) (ZMod 7)) * (s.1 : Matrix (Fin 2) (Fin 2) (ZMod 7)) *
+          (t_el⁻¹.1 : Matrix (Fin 2) (Fin 2) (ZMod 7))) ∈ listS_C16
+        rw [toQuad7_mul, toQuad7_mul, ht_q, htinv_q]
+        have h : ∀ q ∈ listS_C16, mulQuad7 (mulQuad7 (3, 6, 5, 5) q) (2, 6, 5, 4) ∈ listS_C16 := by decide
         exact h _ hs
       B2 := B2
       he₀_avoids_S := by
         intro s hs c
-        have h : ∀ M ∈ matSetS_C16, ∀ c : ZMod 7, Matrix.mulVec M B2.e₀ ≠ c • B2.e₁ := by decide
-        exact h _ hs c
+        apply mulVec_avoids_e1 (u0 := 3) (v0 := 5)
+        have h : ∀ q ∈ listS_C16, (q.2.2.1 * 3 + q.2.2.2 * 5) % 7 ≠ 0 := by decide
+        exact h _ hs
       he₁_avoids_St := by
         intro s hs c
-        have h : ∀ M ∈ matSetS_C16, ∀ c : ZMod 7,
-            Matrix.mulVec (M * (t_el.1 : Matrix (Fin 2) (Fin 2) (ZMod 7))) B2.e₁ ≠ c • B2.e₁ := by decide
-        exact h _ hs c }
+        apply mulVec_avoids_e1 (u0 := 1) (v0 := 0)
+        change ((toQuad7 ((s.1 : Matrix (Fin 2) (Fin 2) (ZMod 7)) * (t_el.1 : Matrix (Fin 2) (Fin 2) (ZMod 7)))).2.2.1 * 1 +
+          (toQuad7 ((s.1 : Matrix (Fin 2) (Fin 2) (ZMod 7)) * (t_el.1 : Matrix (Fin 2) (Fin 2) (ZMod 7)))).2.2.2 * 0) % 7 ≠ 0
+        rw [toQuad7_mul, ht_q]
+        have h : ∀ q ∈ listS_C16, ((mulQuad7 q (3, 6, 5, 5)).2.2.1 * 1 + (mulQuad7 q (3, 6, 5, 5)).2.2.2 * 0) % 7 ≠ 0 := by decide
+        exact h _ hs }
   let σ : ZMod 7 ≃ ZMod 7 :=
     { toFun := fun x => match x.val with
         | 0 => (6 : ZMod 7)
-    | 1 => (0 : ZMod 7)
-    | 2 => (3 : ZMod 7)
-    | 3 => (5 : ZMod 7)
-    | 4 => (2 : ZMod 7)
-    | 5 => (4 : ZMod 7)
-    | 6 => (1 : ZMod 7)
-    | _ => 0
+        | 1 => (0 : ZMod 7)
+        | 2 => (3 : ZMod 7)
+        | 3 => (5 : ZMod 7)
+        | 4 => (2 : ZMod 7)
+        | 5 => (4 : ZMod 7)
+        | 6 => (1 : ZMod 7)
+        | _ => 0
       invFun := fun y => match y.val with
         | 0 => (1 : ZMod 7)
-    | 1 => (6 : ZMod 7)
-    | 2 => (4 : ZMod 7)
-    | 3 => (2 : ZMod 7)
-    | 4 => (5 : ZMod 7)
-    | 5 => (3 : ZMod 7)
-    | 6 => (0 : ZMod 7)
-    | _ => 0
+        | 1 => (6 : ZMod 7)
+        | 2 => (4 : ZMod 7)
+        | 3 => (2 : ZMod 7)
+        | 4 => (5 : ZMod 7)
+        | 5 => (3 : ZMod 7)
+        | 6 => (0 : ZMod 7)
+        | _ => 0
       left_inv := by decide
       right_inv := by decide }
   let rOf : ZMod 7 → grp_C16 := fun x => match x.val with
@@ -1015,7 +1130,8 @@ theorem cert_p7_C16 : HasSubgroupPmpFactorization (Aff2 7 grp_C16) 7 := by
     | 5 => ⟨gl7 0 2 4 3 (by decide), by decide⟩
     | 6 => ⟨gl7 6 1 2 4 (by decide), by decide⟩
     | _ => 1
-  have hrook : ∀ x : ZMod 7, D.phi ![1, 0] (rOf x) = (x, σ x) := by decide
+  have hrook : ∀ x : ZMod 7, D.phi ![1, 0] (rOf x) = (x, σ x) := by
+    intro x; fin_cases x <;> decide
   rcases D.index2_rook_factorization ![1, 0] σ rOf hrook with ⟨A, B, C, hA, hAc, _, hCc, hfac⟩
   exact ⟨Aff2.lineSubgroup ![1, 0], A, B, C, hA, hAc, hCc, hfac⟩
 

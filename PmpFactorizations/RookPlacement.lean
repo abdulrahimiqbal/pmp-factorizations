@@ -107,7 +107,7 @@ lemma not_mem_mul_not_mem {r1 r2 : T} (h1 : r1 ∉ D.S) (h2 : r2 ∉ D.S) : r1 *
   have htinv_not : D.t⁻¹ ∉ D.S := fun h => D.ht_not_mem (inv_inv D.t ▸ D.S.inv_mem h)
   have ht2inv : D.t⁻¹ * D.t⁻¹ ∈ D.S := (D.hindex2 D.t⁻¹).resolve_left htinv_not
   have ht2 : D.t * D.t ∈ D.S := by
-    have : D.t * D.t = (D.t⁻¹ * D.t⁻¹)⁻¹ := by group
+    have : D.t * D.t = (D.t⁻¹ * D.t⁻¹)⁻¹ := by rw [mul_inv_rev, inv_inv]
     rw [this]; exact D.S.inv_mem ht2inv
   have hconj : D.t * (r2 * D.t⁻¹) * D.t⁻¹ ∈ D.S := D.hS_normal _ hr2
   have hrew : r1 * r2 = (r1 * D.t⁻¹) * (D.t * (r2 * D.t⁻¹) * D.t⁻¹) * (D.t * D.t) := by group
@@ -180,8 +180,7 @@ theorem index2_rook_factorization
     have hw : wOf x = x • D.B2.e₀ := if_pos hS
     refine ⟨hw, ?_⟩
     have hdec := D.B2.decomp u
-    rw [hw, ← hdec, ← hp1, ← hp2]
-    simp [neg_smul]
+    rw [hw, ← hdec, ← hp2, ← hp1, neg_smul, ← add_assoc, neg_add_cancel, zero_add]
   have hphi_notS : ∀ x, rOf x ∉ D.S →
       wOf x = (σ x) • D.B2.e₁ ∧
       wOf x + Aff2.act (rOf x)⁻¹ v' = x • D.B2.e₀ := by
@@ -194,8 +193,7 @@ theorem index2_rook_factorization
     have hw : wOf x = (σ x) • D.B2.e₁ := if_neg hnS
     refine ⟨hw, ?_⟩
     have hdec := D.B2.decomp u
-    rw [hw, ← hdec, ← hp1, ← hp2]
-    simp [neg_smul]
+    rw [hw, ← hdec, ← hp2, ← hp1, neg_smul]
     abel
   -- Note `rOf` is injective (since `D.phi v' (rOf x) = (x, σ x)` has first coord `x`)!
   have hrOf_inj : Function.Injective rOf := fun x1 x2 h => by
@@ -207,7 +205,7 @@ theorem index2_rook_factorization
   have hA_mem : ∀ g : Aff2 p T, g ∈ A ↔ g ∈ Aff2.lineSubgroup (T := T) D.B2.e₁ := by
     intro g
     simp only [A, Finset.mem_image, Finset.mem_univ, true_and, Aff2.lineSubgroup,
-      Subgroup.mem_mk, Set.mem_setOf_eq]
+      Subgroup.mem_mk]
     constructor
     · rintro ⟨c, rfl⟩; exact ⟨c, rfl⟩
     · rintro ⟨c, rfl⟩; exact ⟨c, rfl⟩

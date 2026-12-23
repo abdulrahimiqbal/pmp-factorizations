@@ -547,8 +547,8 @@ Proposition~\ref{prop:jacobi-hit} and certified closures.}
 Index $d$ & $2(d-1)$ & $2(d-1)^2$ & Threshold $p_0(d)$ & Certified below $p_0(d)$ \\
 \midrule
 $1$ & $0$ & $0$ & $2$ & All odd primes (Theorem~\ref{thm:full-affine}) \\
-$3$ & $4$ & $8$ & $74$ & $p \in \{13, 37, 61, 73\}$ (all $p \equiv 1 \pmod{12}$ closed!) \\
-$5$ & $8$ & $32$ & $1042$ & $p \in \{41, 641\}$ (all Proth $5 \cdot 2^a + 1$ closed!) \\
+$3$ & $4$ & $8$ & $74$ & $p \in \{13, 37, 61, 73\}$ (all $p \equiv 1 \pmod{12}$ closed) \\
+$5$ & $8$ & $32$ & $1042$ & $p \in \{41, 641\}$ (all Proth $5 \cdot 2^a + 1$ closed) \\
 $7$ & $12$ & $72$ & $5210$ & $p = 113$ certified \\
 $9$ & $16$ & $128$ & $16418$ & $p = 73$ certified \\
 \bottomrule
@@ -566,7 +566,7 @@ kernel-verified rook placement (Table~\ref{tab:certs}; formal theorem
 \texttt{all\_primes\_1\_mod\_12\_index3}).
 \end{proof}
 
-\section{Universal Sylow-$p^2$ Factorizations and $Q_{16}$}
+\section{Universal Sylow-\texorpdfstring{$p^2$}{p2} Factorizations and \texorpdfstring{$Q_{16}$}{Q16}}
 \label{sec:sylow}
 
 We now connect Theorem~\ref{thm:shared-orbit} and Theorem~\ref{thm:jacobi-main}
@@ -687,11 +687,12 @@ $d = (p-1)_{\mathrm{odd}}$:
   Theorem~\ref{thm:jacobi-main}(2) (\texttt{all\_proth3\_primes\_factorization}).
   \item Proth primes $p = 5 \cdot 2^a + 1$ ($a \ge 2$) have $d = 5$; for
   $2 \le a \le 7$, only $a = 3$ ($p = 41$) and $a = 7$ ($p = 641$) are prime,
-  both certified in Lean~4 (\texttt{cert\_sylow\_p41},
+  both certified in Lean~4 (\texttt{cert\_sylow\_p41} and
   \texttt{cert\_proth5\_p641}, the latter via the $5$-element coset-scaling
   witness $m \in \{31, 2, 1, 10, 4\} \subseteq H_2$ for $\delta = 243$), while
-  $a \ge 8$ gives $p \ge 1281 > 1042$, covered by
-  Theorem~\ref{thm:jacobi-main}(1) (\texttt{all\_proth5\_primes\_factorization}).
+  $a \ge 8$ gives $p \ge 1281 > 1042$, covered by Theorem~\ref{thm:jacobi-main}(1);
+  together these give the formal theorem
+  \texttt{all\_proth5\_primes\_factorization}.
   \item General $p = d \cdot 2^a + 1$ ($d$ odd, $a \ge 2$) with
   $p > \max(59, (2(d-1)^2 + 1)^2)$ satisfies~\eqref{eq:jacobi-thresh} and
   $p \notin \{5,29\}$, covered by Theorem~\ref{thm:jacobi-main}(1).

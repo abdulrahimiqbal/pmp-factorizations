@@ -746,9 +746,8 @@ theorem jacobi_sum_coset_hitting
           have hdvd := orderOf_dvd_of_zpow_eq_one hz
           rw [hord_g] at hdvd
           have hdiff0 : ((hdlog_ex u).choose : ℤ) - (d * q : ℤ) = 0 := by
-            by_contra hne
-            have habs := Int.le_of_dvd (Int.abs_pos.mpr hne) (Int.dvd_natAbs.mpr (by
-              simpa using hdvd))
+            rcases hdvd with ⟨t, ht⟩
+            have ht0 : t = 0 := by nlinarith
             omega
           omega
         refine ⟨u, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ⟨q, hdu⟩⟩, ?_⟩
@@ -780,9 +779,6 @@ theorem jacobi_sum_coset_hitting
       have hm_dlog : d ∣ (hdlog_ex m).choose := by
         have hz : g ^ (((hdlog_ex m).choose : ℤ) - (d * q : ℤ)) = 1 := by
           rw [zpow_sub, zpow_natCast, zpow_natCast, (hdlog_ex m).choose_spec.2, mul_inv_cancel]
-        have hdvd := Int.ofNat_dvd.mp (dvd_trans (Int.ofNat_dvd.mpr hd_dvd) (by
-          simpa [hord_g] using orderOf_dvd_of_zpow_eq_one hz))
-        -- Clean integer divisibility!
         have hdz : (d : ℤ) ∣ ((hdlog_ex m).choose : ℤ) := by
           have h1 : (d : ℤ) ∣ (((hdlog_ex m).choose : ℤ) - (d * q : ℤ)) :=
             dvd_trans (Int.ofNat_dvd.mpr hd_dvd) (by simpa [hord_g] using orderOf_dvd_of_zpow_eq_one hz)
@@ -844,9 +840,8 @@ theorem jacobi_sum_coset_hitting
               _ = (n : ℂ) * (2 * Real.pi * Complex.I) := hn
               _ = (2 * Real.pi * Complex.I) * (n : ℂ) := by ring)
           exact (div_eq_iff hm0).mp this
-        have hk_z : (k : ℤ) = n * (m : ℤ) := by
-          have := congrArg Complex.re hk_eq
-          norm_cast at this
+        have hk_eq' : ((k : ℤ) : ℂ) = ((n * (m : ℤ) : ℤ) : ℂ) := by push_cast; exact hk_eq
+        have hk_z : (k : ℤ) = n * (m : ℤ) := Int.cast_injective hk_eq'
         have hdivz : (m : ℤ) ∣ (k : ℤ) := ⟨n, by linarith⟩
         exact hdiv (Int.ofNat_dvd.mp hdivz)
       have hζm : ζ ^ m = 1 := by
@@ -876,8 +871,8 @@ theorem jacobi_sum_coset_hitting
         have hdvd := orderOf_dvd_of_zpow_eq_one hz
         rw [hord_g] at hdvd
         have hdiff0 : ((hdlog_ex g).choose : ℤ) - 1 = 0 := by
-          by_contra hne
-          have habs := Int.le_of_dvd (Int.abs_pos.mpr hne) (Int.dvd_natAbs.mpr (by simpa using hdvd))
+          rcases hdvd with ⟨t, ht⟩
+          have ht0 : t = 0 := by nlinarith
           omega
         omega
       change Complex.exp _ = 1 at hg1
@@ -892,8 +887,8 @@ theorem jacobi_sum_coset_hitting
             _ = (n : ℂ) * (2 * Real.pi * Complex.I) := hn
             _ = (2 * Real.pi * Complex.I) * (n : ℂ) := by ring)
         exact (div_eq_iff hm0).mp this
-      have hj_z : (j.1 : ℤ) = n * (m : ℤ) := by
-        have := congrArg Complex.re hj_eq; norm_cast at this
+      have hj_eq' : ((j.1 : ℤ) : ℂ) = ((n * (m : ℤ) : ℤ) : ℂ) := by push_cast; exact hj_eq
+      have hj_z : (j.1 : ℤ) = n * (m : ℤ) := Int.cast_injective hj_eq'
       have hdvd : m ∣ j.1 := Int.ofNat_dvd.mp ⟨n, by linarith⟩
       exact Nat.eq_zero_of_dvd_of_lt hdvd j.2
     · intro hj0
@@ -1105,8 +1100,8 @@ theorem jacobi_sum_coset_hitting
           have hdvd := orderOf_dvd_of_zpow_eq_one hz
           rw [hord_g] at hdvd
           have hdiff0 : ((hdlog_ex u_unit).choose : ℤ) - (2 * d * q : ℤ) = 0 := by
-            by_contra hne
-            have habs := Int.le_of_dvd (Int.abs_pos.mpr hne) (Int.dvd_natAbs.mpr (by simpa using hdvd))
+            rcases hdvd with ⟨t, ht⟩
+            have ht0 : t = 0 := by nlinarith
             omega
           omega
         have hu_mem : (u_unit : ZMod p) ∈ U2d := by
@@ -1190,7 +1185,8 @@ theorem jacobi_sum_coset_hitting
               2 * Real.pi * Complex.I * ((j2.1 * k : ℕ) : ℂ) / (d : ℂ) =
               (k : ℕ) * (2 * Real.pi * Complex.I) := by
             have hjle : j2.1 ≤ d := le_of_lt j2.2
-            push_cast [Nat.cast_sub hjle]
+            rw [Nat.cast_mul, Nat.cast_mul, Nat.cast_mul, Nat.cast_sub hjle, Nat.cast_mul]
+            push_cast
             field_simp [hd0]
             ring
           rw [hexp, Complex.exp_nat_mul_two_pi_mul_I]
@@ -1217,7 +1213,7 @@ theorem jacobi_sum_coset_hitting
                 have hinv : mkChar (2 * d) h2d_dvd j1_inv (Units.mk0 u hu) =
                     mkChar d hd_dvd j2 (Units.mk0 u hu)⁻¹ :=
                   mul_right_cancel₀ hne (h1.trans h2.symm)
-                have hiu : u⁻¹ = ((Units.mk0 u hu)⁻¹ : (ZMod p)ˣ) := by simp
+                have hiu : u⁻¹ = (((Units.mk0 u hu)⁻¹ : (ZMod p)ˣ) : ZMod p) := by simp
                 rw [extChar, dif_neg hu, hinv, hiu, extChar_units]
               rw [hψ_eq, ← extChar_mul]
               congr 1
@@ -1286,8 +1282,8 @@ theorem jacobi_sum_coset_hitting
             have hdvd := orderOf_dvd_of_zpow_eq_one hz
             rw [hord_g] at hdvd
             have hdiff0 : ((hdlog_ex g).choose : ℤ) - 1 = 0 := by
-              by_contra hne
-              have habs := Int.le_of_dvd (Int.abs_pos.mpr hne) (Int.dvd_natAbs.mpr (by simpa using hdvd))
+              rcases hdvd with ⟨t, ht⟩
+              have ht0 : t = 0 := by nlinarith
               omega
             omega
           change Complex.exp _ * Complex.exp _ = 1 at hg1
@@ -1304,9 +1300,10 @@ theorem jacobi_sum_coset_hitting
                       push_cast; field_simp [hd0]; ring
                 _ = (n : ℂ) * (2 * Real.pi * Complex.I) := by simpa [hdlog_g] using hn
                 _ = (2 * Real.pi * Complex.I) * (n : ℂ) := by ring)
-            exact (div_eq_iff (by positivity : (2 : ℂ) * (d : ℂ) ≠ 0)).mp hmul
-          have hsum_z : (j1.1 : ℤ) + 2 * (j2.1 : ℤ) = n * (2 * (d : ℤ)) := by
-            have := congrArg Complex.re hsum_eq; norm_cast at this
+            exact (div_eq_iff (mul_ne_zero two_ne_zero hd0)).mp hmul
+          have hsum_eq' : (((j1.1 : ℤ) + 2 * (j2.1 : ℤ) : ℤ) : ℂ) = ((n * (2 * (d : ℤ)) : ℤ) : ℂ) := by
+            push_cast; exact hsum_eq
+          have hsum_z : (j1.1 : ℤ) + 2 * (j2.1 : ℤ) = n * (2 * (d : ℤ)) := Int.cast_injective hsum_eq'
           -- Since `0 < j1.1 < 2d` and `0 < j2.1 < d`, `0 < j1.1 + 2 * j2.1 < 4d`, so `n = 1`!
           have hj1_pos : 0 < j1.1 := by
             by_contra h; exact hj1_ne_0 (Fin.ext (by omega))
@@ -1369,7 +1366,7 @@ theorem jacobi_sum_coset_hitting
       rw [heq_neg, norm_neg]
     have hp1 : (1 : ℕ) ≤ p := hp_prime.one_le
     have hnorm_p : ‖((p - 1 : ℕ) : ℂ)‖ = (p - 1 : ℝ) := by
-      rw [Complex.norm_natCast, Nat.cast_sub hp1, Nat.cast_one]
+      simp [Nat.cast_sub hp1]
     rw [hnorm_p] at hnorm_eq
     linarith [herr_bound]
   -- Extract `u ∈ N_fin` and build `m ∈ H`, `h ∈ H` with `m² - δ = c * h`!
@@ -1415,7 +1412,7 @@ theorem index_d_frobenius_and_dihedral_factorization
     have hqd : q ^ d = 1 := by
       have hcard : Nat.card ((ZMod p)ˣ ⧸ H) = d := by
         simpa [Subgroup.index] using hH_idx
-      rw [← hcard]
+      rw [← hcard, Nat.card_eq_fintype_card]
       exact pow_card_eq_one
     rcases hd_odd with ⟨m, rfl⟩
     have hq1 : q = 1 := by

@@ -244,7 +244,7 @@ lemma exists_norm_eq' (hδ : δ ≠ 0) (c : ZMod p) :
         intro a ha
         have hsq : a ^ 2 = r ^ 2 := (Finset.mem_filter.mp ha).2
         rcases sq_eq_sq_iff_eq_or_eq_neg.mp hsq with rfl | rfl <;> simp
-      exact (Finset.card_le_card hsub).trans Finset.card_le_two
+      exact (Finset.card_le_card hsub).trans ((Finset.card_insert_le r {-r}).trans (by simp))
     have hbound : p ≤ 1 + 2 * (S1.card - 1) := by
       rw [← hsum, ← Finset.add_sum_erase _ _ h0mem, hfib0]
       have hle : ∑ y ∈ S1.erase 0, (Finset.univ.filter (fun a : ZMod p => a ^ 2 = y)).card ≤
@@ -307,12 +307,7 @@ lemma memNormSubgroup_inv {H_N : Subgroup (ZMod p)ˣ} {a : ZMod p}
 /-- In the finite field `ZMod p`, the product of two non-squares is a square! -/
 lemma nonsquare_mul_nonsquare {a b : ZMod p} (ha : a ≠ 0) (hb : b ≠ 0)
     (hna : ¬ IsSquare a) (hnb : ¬ IsSquare b) : IsSquare (a * b) := by
-  -- Use `ZMod.isSquare_iff` or the cyclic group `(ZMod p)ˣ`: the quadratic character
-  -- `x ↦ x^((p-1)/2)` takes values in `{1, -1}`!
-  -- Actually in Mathlib, `FiniteField.isSquare_mul_iff` or `IsCyclic` works directly!
-  have h1 := FiniteField.isSquare_iff (K := ZMod p)
-  -- Even simpler: use `legendreSym` or `IsSquare.mul` + index 2 of squares in `(ZMod p)ˣ`!
-  -- Let's prove it directly in 8 lines using `IsCyclic (ZMod p)ˣ`!
+  -- Prove directly in 8 lines using `IsCyclic (ZMod p)ˣ`!
   obtain ⟨g, hg⟩ := IsCyclic.exists_generator (α := (ZMod p)ˣ)
   let ua : (ZMod p)ˣ := Units.mk0 a ha
   let ub : (ZMod p)ˣ := Units.mk0 b hb
@@ -684,7 +679,7 @@ theorem norm_rook_gives_cyc_and_dih
           simp only [Aff2.act, hrinv]
           rw [QExt.mulMat_mulVec, QExt.qmul_one]
         simp only [Index2Data.phi, if_pos hrS, hact, D, B2, basisFromQExt, QExt.toVec, wS]
-        ext <;> simp [mul_assoc, mul_inv_cancel₀ hz₀_im]
+        ext <;> (simp [mul_assoc, mul_inv_cancel₀ hz₀_im]; try ring)
       · have hr_notS : rOf x ∉ D.S := by
           rintro ⟨z, hz, hEq⟩
           have hrval : (rOf x).1 = QExt.mulGL (QExt.qinv (QExt.qneg (wS x))) _ := by
@@ -712,8 +707,7 @@ theorem norm_rook_gives_cyc_and_dih
           rw [QExt.mulMat_mulVec, QExt.qmul_one]
         simp only [Index2Data.phi, if_neg hr_notS, hact, D, B2, basisFromQExt, QExt.toVec,
           QExt.qneg, wS]
-        ext <;> simp [mul_assoc, mul_inv_cancel₀ hz₀_im]
-        ring
+        ext <;> (simp [mul_assoc, mul_inv_cancel₀ hz₀_im]; try ring)
     rcases D.index2_rook_factorization ![1, 0] σ rOf hrook with ⟨A, B, C, hA, hAc, _, hCc, hfac⟩
     exact ⟨Aff2.lineSubgroup ![1, 0], A, B, C, hA, hAc, hCc, hfac⟩
   -- =======================================================================
@@ -782,6 +776,8 @@ theorem norm_rook_gives_cyc_and_dih
         _ = QExt.mulGL (QExt.qmul (QExt.qmul z_t (QExt.conj z)) (QExt.qinv z_t)) _ := by
               rw [QExt.conjGL_sq, mul_one, QExt.mulGL_mul, QExt.mulGL_mul]
         _ = QExt.mulGL (QExt.conj z) _ := by
+              apply Units.ext
+              show QExt.mulMat _ = QExt.mulMat _
               congr 1
               rw [QExt.qmul_comm z_t, QExt.qmul_assoc,
                 QExt.qmul_qinv z_t (memNormSubgroup_ne_zero hzt_ns.1), QExt.qmul_one]
@@ -875,7 +871,7 @@ theorem norm_rook_gives_cyc_and_dih
           simp only [Aff2.act, hrinv]
           rw [QExt.mulMat_mulVec, QExt.qmul_one]
         simp only [Index2Data.phi, if_pos hrS, hact, D, B2, basisFromQExt, QExt.toVec, wS]
-        ext <;> simp [mul_assoc, mul_inv_cancel₀ hz₀_im]
+        ext <;> (simp [mul_assoc, mul_inv_cancel₀ hz₀_im]; try ring)
       · have hr_notS : rOf x ∉ D.S := by
           rintro ⟨z, hz, hEq⟩
           have hrval : (rOf x).1 = QExt.mulGL (QExt.qinv (QExt.conj (QExt.qneg (wS x)))) _ *
@@ -899,8 +895,10 @@ theorem norm_rook_gives_cyc_and_dih
               apply Units.ext
               rw [QExt.qinv_qmul _ hwn0, QExt.mulMat_one]; rfl
             rw [hinv_inv, QExt.conjGL_mulGL]
-            congr 1; congr 1
-            exact QExt.conj_conj (QExt.qneg (wS x))
+            apply Units.ext
+            show QExt.mulMat (QExt.conj wn) * QExt.conjMat =
+              QExt.mulMat (QExt.qneg (wS x)) * QExt.conjMat
+            rw [show QExt.conj wn = QExt.qneg (wS x) from QExt.conj_conj (QExt.qneg (wS x))]
           simp only [Aff2.act, hrinv, Units.val_mul, ← Matrix.mulVec_mulVec]
           rw [show (QExt.conjGL : Matrix (Fin 2) (Fin 2) (ZMod p)) = QExt.conjMat from rfl,
             QExt.conjMat_mulVec, QExt.mulMat_mulVec]
@@ -909,8 +907,7 @@ theorem norm_rook_gives_cyc_and_dih
           rw [hcq1, QExt.qmul_one]
         simp only [Index2Data.phi, if_neg hr_notS, hact, D, B2, basisFromQExt, QExt.toVec,
           QExt.qneg, wS]
-        ext <;> simp [mul_assoc, mul_inv_cancel₀ hz₀_im]
-        ring
+        ext <;> (simp [mul_assoc, mul_inv_cancel₀ hz₀_im]; try ring)
     rcases D.index2_rook_factorization ![1, 0] σ rOf hrook with ⟨A, B, C, hA, hAc, _, hCc, hfac⟩
     exact ⟨Aff2.lineSubgroup ![1, 0], A, B, C, hA, hAc, hCc, hfac⟩
   exact ⟨hcyc, hdih⟩
