@@ -124,13 +124,26 @@ instance : Group (Aff2 p T) where
   one := ⟨0, 1⟩
   inv x := ⟨-act x.lin⁻¹ x.vec, x.lin⁻¹⟩
   mul_assoc a b c := by
-    ext <;> simp [add_assoc, mul_assoc]
+    apply Aff2.ext
+    · change (a.vec + act a.lin b.vec) + act (a.lin * b.lin) c.vec =
+        a.vec + act a.lin (b.vec + act b.lin c.vec)
+      rw [act_mul, act_add, add_assoc]
+    · exact mul_assoc a.lin b.lin c.lin
   one_mul a := by
-    ext <;> simp
+    apply Aff2.ext
+    · change 0 + act 1 a.vec = a.vec
+      rw [act_one, zero_add]
+    · exact one_mul a.lin
   mul_one a := by
-    ext <;> simp
+    apply Aff2.ext
+    · change a.vec + act a.lin 0 = a.vec
+      rw [act_zero, add_zero]
+    · exact mul_one a.lin
   inv_mul_cancel a := by
-    ext <;> simp
+    apply Aff2.ext
+    · change -act a.lin⁻¹ a.vec + act a.lin⁻¹ a.vec = 0
+      exact neg_add_cancel _
+    · exact inv_mul_cancel a.lin
 
 @[simp] lemma mul_vec (x y : Aff2 p T) : (x * y).vec = x.vec + act x.lin y.vec := rfl
 @[simp] lemma mul_lin (x y : Aff2 p T) : (x * y).lin = x.lin * y.lin := rfl
@@ -160,12 +173,18 @@ def lineSubgroup (e₁ : Fin 2 → ZMod p) : Subgroup (Aff2 p T) where
   mul_mem' := by
     rintro _ _ ⟨c1, rfl⟩ ⟨c2, rfl⟩
     refine ⟨c1 + c2, ?_⟩
-    ext <;> simp [add_smul]
-  one_mem' := ⟨0, by ext <;> simp⟩
+    apply Aff2.ext
+    · change c1 • e₁ + act 1 (c2 • e₁) = (c1 + c2) • e₁
+      rw [act_one, add_smul]
+    · change (1 : T) * 1 = 1; exact mul_one 1
+  one_mem' := ⟨0, by apply Aff2.ext <;> simp⟩
   inv_mem' := by
     rintro _ ⟨c, rfl⟩
     refine ⟨-c, ?_⟩
-    ext <;> simp
+    apply Aff2.ext
+    · change -act (1 : T)⁻¹ (c • e₁) = (-c) • e₁
+      rw [inv_one, act_one, neg_smul]
+    · change (1 : T)⁻¹ = 1; exact inv_one
 
 end Aff2
 end PmpFactorizations

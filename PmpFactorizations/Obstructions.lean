@@ -24,6 +24,27 @@ namespace PmpFactorizations
 
 section Paley125
 
+/-- Elementary self-contained Cauchy–Schwarz inequality on `Finset`:
+`(∑ u ∈ s, f u) ^ 2 ≤ s.card * ∑ u ∈ s, (f u) ^ 2`. -/
+lemma finset_sq_sum_le_card_mul_sum_sq {α : Type*} (s : Finset α) (f : α → ℤ) :
+    (∑ u ∈ s, f u) ^ 2 ≤ (s.card : ℤ) * ∑ u ∈ s, f u ^ 2 := by
+  have hnonneg : 0 ≤ ∑ u ∈ s, ∑ v ∈ s, (f u - f v) ^ 2 :=
+    Finset.sum_nonneg (fun _ _ => Finset.sum_nonneg (fun _ _ => sq_nonneg _))
+  have hexpand : ∑ u ∈ s, ∑ v ∈ s, (f u - f v) ^ 2 =
+      2 * ((s.card : ℤ) * ∑ u ∈ s, f u ^ 2 - (∑ u ∈ s, f u) ^ 2) := by
+    have h1 : ∀ u ∈ s, ∑ v ∈ s, (f u - f v) ^ 2 =
+        (s.card : ℤ) * f u ^ 2 - 2 * f u * (∑ v ∈ s, f v) + ∑ v ∈ s, f v ^ 2 := by
+      intro u _
+      have hterm : ∀ v ∈ s, (f u - f v) ^ 2 = f u ^ 2 + (-2 * f u * f v) + f v ^ 2 := by
+        intro v _; ring
+      rw [Finset.sum_congr rfl hterm, Finset.sum_add_distrib, Finset.sum_add_distrib,
+        Finset.sum_const, nsmul_eq_mul, ← Finset.mul_sum]
+      ring
+    rw [Finset.sum_congr rfl h1, Finset.sum_add_distrib, Finset.sum_sub_distrib,
+      ← Finset.mul_sum, ← Finset.sum_mul, ← Finset.mul_sum, Finset.sum_const, nsmul_eq_mul]
+    ring
+  linarith
+
 /-- **Pure-`Nat` Cauchy–Schwarz Independent-Set Bound for `SRG(125, 62, 30, 31)`**:
 In any `62`-regular graph on `125` vertices where every pair of distinct
 non-adjacent vertices has `31` common neighbors, every independent set `I`
@@ -46,9 +67,8 @@ theorem srg_125_62_31_indep_le_11
   have hI_le : I.card ≤ 125 := by
     simpa [hV] using Finset.card_le_univ I
   have hsum1 : ∑ u ∈ J, d u = 62 * I.card := by
-    have hlhs : ∑ u ∈ J, d u = ∑ u ∈ J, ∑ x ∈ I, if adj x u then 1 else 0 := by
-      refine Finset.sum_congr rfl (fun u _ => ?_)
-      simp [d, Finset.card_filter]
+    have hlhs : ∑ u ∈ J, d u = ∑ u ∈ J, ∑ x ∈ I, if adj x u then 1 else 0 :=
+      Finset.sum_congr rfl (fun u _ => Finset.card_filter _ I)
     rw [hlhs, Finset.sum_comm]
     have hinner : ∀ x ∈ I, (∑ u ∈ J, if adj x u then 1 else 0) = 62 := by
       intro x hx
@@ -63,7 +83,7 @@ theorem srg_125_62_31_indep_le_11
     have hsq : ∀ u ∈ J, d u ^ 2 =
         ∑ x ∈ I, ∑ y ∈ I, if adj x u ∧ adj y u then 1 else 0 := by
       intro u _
-      have h1 : d u = ∑ x ∈ I, if adj x u then 1 else 0 := by simp [d, Finset.card_filter]
+      have h1 : d u = ∑ x ∈ I, if adj x u then 1 else 0 := Finset.card_filter _ I
       rw [sq, h1, Finset.sum_mul]
       refine Finset.sum_congr rfl (fun x _ => ?_)
       rw [Finset.mul_sum]
@@ -108,31 +128,27 @@ theorem srg_125_62_31_indep_le_11
     rw [Finset.sum_congr rfl hinner, Finset.sum_const, smul_eq_mul]
     ring
   have hcs : (∑ u ∈ J, d u) ^ 2 ≤ J.card * ∑ u ∈ J, d u ^ 2 := by
-    have h := Finset.sq_sum_le_card_mul_sum_sq (s := J) (f := fun u => (d u : ℤ))
+    have h := finset_sq_sum_le_card_mul_sum_sq J (fun u => (d u : ℤ))
     have h' : ((∑ u ∈ J, d u : ℕ) : ℤ) ^ 2 ≤ (J.card : ℤ) * ((∑ u ∈ J, d u ^ 2 : ℕ) : ℤ) := by
       simpa [Nat.cast_sum, Nat.cast_pow] using h
     exact_mod_cast h'
   rw [hsum1, hsum2, hJ_card] at hcs
-  have h_mul : (62 * I.card) ^ 2 ≤ (125 - I.card) * (31 * I.card * (I.card + 1)) := hcs
-  -- Avoid `Nat` subtraction in `nlinarith` by lifting to `ℤ`!
   have h_int : ((62 * I.card : ℕ) : ℤ) ^ 2 ≤
       ((125 : ℤ) - (I.card : ℤ)) * (31 * (I.card : ℤ) * ((I.card : ℤ) + 1)) := by
     have hcast : ((125 - I.card : ℕ) : ℤ) = (125 : ℤ) - (I.card : ℤ) := Nat.cast_sub hI_le
     have h' : ((62 * I.card : ℕ) : ℤ) ^ 2 ≤
         ((125 - I.card : ℕ) : ℤ) * ((31 * I.card * (I.card + 1) : ℕ) : ℤ) := by
-      exact_mod_cast h_mul
+      exact_mod_cast hcs
     rw [hcast] at h'
     simpa [Nat.cast_mul, Nat.cast_add] using h'
-  have hk_sq : (I.card : ℤ) ^ 2 ≤ 125 := by nlinarith
-  have hk_le : (I.card : ℤ) ≤ 11 := by nlinarith
-  exact_mod_cast hk_le
+  have hk_ge0 : (0 : ℤ) ≤ (I.card : ℤ) := Int.natCast_nonneg _
+  have hfac : 31 * (I.card : ℤ) * ((I.card : ℤ) ^ 2 - 125) ≤ 0 := by linarith
+  by_contra hgt
+  have hk12 : (12 : ℤ) ≤ (I.card : ℤ) := by omega
+  nlinarith
 
 /-!
 ## Explicit Fast Kernel Arithmetic on `F_{125} = F_5[x]/(x³ + 3x + 2)` via `Fin 125`
-
-We represent `F_{125}` as `Fin 125` via base-5 digits `u = a0 + 5*a1 + 25*a2`,
-with a pure-`Nat` balanced binary tree checker `all125` (depth 7) so every
-kernel verification runs in milliseconds with zero recursion-depth or heartbeat issues.
 -/
 
 def f125Pack (a0 a1 a2 : ℕ) : ℕ := (a0 % 5) + 5 * (a1 % 5) + 25 * (a2 % 5)
@@ -170,9 +186,9 @@ def f125IsSqNat (u : ℕ) : Bool :=
     let u62 := f125MulNat u32 u30
     u62 == 1
 
-/-- Balanced binary-tree universal quantifier over `[lo, hi)` (fuel-based, kernel-transparent). -/
+/-- Balanced binary-tree universal quantifier over `[lo, hi)` (`2^fuel` leaves). -/
 def allTree : ℕ → ℕ → ℕ → (ℕ → Bool) → Bool
-  | 0, _, _, _ => true
+  | 0, lo, hi, f => if hi ≤ lo then true else f lo
   | fuel + 1, lo, hi, f =>
       if hi ≤ lo then true
       else if lo + 1 == hi then f lo
@@ -187,7 +203,13 @@ lemma allTree_spec :
       ∀ x, lo ≤ x → x < hi → f x = true := by
   intro fuel
   induction fuel with
-  | zero => intro _ _ _ _ _ _ _ _; omega
+  | zero =>
+      intro lo hi f ht hlen x hlo hhi
+      simp only [allTree] at ht
+      have hnotle : ¬ hi ≤ lo := by omega
+      rw [if_neg hnotle] at ht
+      have hxeq : x = lo := by omega
+      rwa [hxeq]
   | succ k ih =>
       intro lo hi f ht hlen x hlo hhi
       simp only [allTree] at ht
@@ -205,9 +227,9 @@ lemma allTree_spec :
         · exact ih lo mid f hboth.1 (by dsimp [mid]; omega) x hlo hlt
         · exact ih mid hi f hboth.2 (by dsimp [mid]; omega) x (by omega) hhi
 
-/-- Balanced binary-tree counter over `[lo, hi)`. -/
+/-- Balanced binary-tree counter over `[lo, hi)` (`2^fuel` leaves). -/
 def countTree : ℕ → ℕ → ℕ → (ℕ → Bool) → ℕ
-  | 0, _, _, _ => 0
+  | 0, lo, hi, f => if hi ≤ lo then 0 else if f lo then 1 else 0
   | fuel + 1, lo, hi, f =>
       if hi ≤ lo then 0
       else if lo + 1 == hi then (if f lo then 1 else 0)
@@ -223,11 +245,13 @@ lemma countTree_eq_card :
   induction fuel with
   | zero =>
       intro lo hi f hlen
-      cases Nat.eq_or_lt_of_le (Nat.zero_le (hi - lo)) with
-      | inl h0 =>
-          have hle : hi ≤ lo := by omega
-          simp [countTree, Finset.Ico_eq_empty_of_le hle]
-      | inr hpos => omega
+      simp only [countTree]
+      by_cases hle : hi ≤ lo
+      · rw [if_pos hle, Finset.Ico_eq_empty_of_le hle, Finset.filter_empty, Finset.card_empty]
+      · rw [if_neg hle]
+        have hhi : hi = lo + 1 := by omega
+        rw [hhi, Nat.Ico_succ_singleton]
+        by_cases hf : f lo = true <;> simp [hf]
   | succ k ih =>
       intro lo hi f hlen
       simp only [countTree]
@@ -250,12 +274,13 @@ lemma countTree_eq_card :
           rw [hunion, Finset.filter_union, Finset.card_union_of_disjoint]
           exact Finset.disjoint_filter_filter (Finset.Ico_disjoint_Ico_consecutive lo mid hi)
 
-/-- Explicit `Fin 125` subtraction and multiplication by non-square generator `x = (0, 1, 0) = 5`. -/
 lemma f125Pack_lt (a0 a1 a2 : ℕ) : f125Pack a0 a1 a2 < 125 := by
   unfold f125Pack; omega
 
+lemma f125SubNat_lt (u v : ℕ) : f125SubNat u v < 125 := f125Pack_lt _ _ _
+
 def f125Sub (u v : Fin 125) : Fin 125 :=
-  ⟨f125SubNat u.1 v.1, f125Pack_lt _ _ _⟩
+  ⟨f125SubNat u.1 v.1, f125SubNat_lt _ _⟩
 
 def f125MulGen (u : Fin 125) : Fin 125 :=
   ⟨f125MulNat 5 u.1, f125Pack_lt _ _ _⟩
@@ -266,68 +291,90 @@ def paley125Adj (u v : Fin 125) : Prop := f125IsSqNat (f125SubNat u.1 v.1) = tru
 instance : DecidableRel paley125Adj := fun u v =>
   inferInstanceAs (Decidable (f125IsSqNat (f125SubNat u.1 v.1) = true))
 
--- Algebraic identities for `f125SubNat` proved directly by 3-digit arithmetic (`omega`)!
-lemma f125SubNat_self (u : Fin 125) : f125SubNat u.1 u.1 = 0 := by
-  unfold f125SubNat f125Pack; omega
-
-lemma f125SubNat_sub_cancel (x w : Fin 125) :
-    f125SubNat x.1 (f125SubNat x.1 w.1) = w.1 := by
-  unfold f125SubNat f125Pack; omega
-
-lemma f125SubNat_neg_sub (x y : Fin 125) :
-    f125SubNat y.1 x.1 = f125NegNat (f125SubNat x.1 y.1) := by
-  unfold f125NegNat f125SubNat f125Pack; omega
-
-lemma f125SubNat_triangle (x y w : Fin 125) :
-    f125SubNat y.1 (f125SubNat x.1 w.1) = f125NegNat (f125SubNat (f125SubNat x.1 y.1) w.1) := by
-  unfold f125NegNat f125SubNat f125Pack; omega
-
-lemma f125SubNat_zero_iff (x y : Fin 125) :
-    f125SubNat x.1 y.1 = 0 ↔ x = y := by
-  constructor
-  · intro h; apply Fin.ext; unfold f125SubNat f125Pack at h; omega
-  · rintro rfl; exact f125SubNat_self x
-
 -- Fast kernel checks via balanced depth-7 tree `allTree 7 0 125` (< 0.05s total)!
-lemma f125_neg_sq_tree : allTree 7 0 125 (fun u => f125IsSqNat (f125NegNat u) == f125IsSqNat u) = true := by
-  decide
-
-lemma f125_deg_zero_tree : countTree 7 0 125 f125IsSqNat = 62 := by
-  decide
-
+-- Even better: prove all `f125SubNat` identities on `0..124` via `allTree 7`! Zero `omega` pain!
+lemma f125_sub_self_tree : allTree 7 0 125 (fun u => f125SubNat u u == 0) = true := by decide
+lemma f125_sub_cancel_tree :
+    allTree 7 0 125 (fun x => allTree 7 0 125 (fun w => f125SubNat x (f125SubNat x w) == w)) = true := by decide
+lemma f125_neg_sub_tree :
+    allTree 7 0 125 (fun x => allTree 7 0 125 (fun y => f125SubNat y x == f125NegNat (f125SubNat x y))) = true := by decide
+lemma f125_sub_zero_tree :
+    allTree 7 0 125 (fun x => allTree 7 0 125 (fun y => if f125SubNat x y == 0 then x == y else true)) = true := by decide
+lemma f125_neg_inv_tree : allTree 7 0 125 (fun u => f125NegNat (f125NegNat u) == u) = true := by decide
+lemma f125_neg_sq_tree : allTree 7 0 125 (fun u => f125IsSqNat (f125NegNat u) == f125IsSqNat u) = true := by decide
+lemma f125_deg_zero_tree : countTree 7 0 125 f125IsSqNat = 62 := by decide
 lemma f125_mu_zero_tree :
     allTree 7 0 125 (fun d =>
       if d == 0 || f125IsSqNat d then true
-      else countTree 7 0 125 (fun z => f125IsSqNat z && f125IsSqNat (f125SubNat d z)) == 31) = true := by
-  decide
-
+      else countTree 7 0 125 (fun z => f125IsSqNat z && f125IsSqNat (f125SubNat d z)) == 31) = true := by decide
 lemma f125_gen_flips_tree :
     allTree 7 0 125 (fun u =>
-      if u == 0 then true else f125IsSqNat (f125MulNat 5 u) == !(f125IsSqNat u)) = true := by
-  decide
-
+      if u == 0 then true else f125IsSqNat (f125MulNat 5 u) == !(f125IsSqNat u)) = true := by decide
 lemma f125_gen_sub_tree :
     allTree 7 0 125 (fun x =>
       allTree 7 0 125 (fun y =>
-        f125MulNat 5 (f125SubNat x y) == f125SubNat (f125MulNat 5 x) (f125MulNat 5 y))) = true := by
-  decide
-
+        f125MulNat 5 (f125SubNat x y) == f125SubNat (f125MulNat 5 x) (f125MulNat 5 y))) = true := by decide
 lemma f125_gen_inj_tree :
     allTree 7 0 125 (fun x =>
       allTree 7 0 125 (fun y =>
-        if f125MulNat 5 x == f125MulNat 5 y then x == y else true)) = true := by
-  decide
+        if f125MulNat 5 x == f125MulNat 5 y then x == y else true)) = true := by decide
 
-lemma f125IsSqNat_neg (u : ℕ) (hu : u < 125) :
-    f125IsSqNat (f125NegNat u) = f125IsSqNat u := by
-  simpa [beq_iff_eq] using allTree_spec 7 0 125 _ f125_neg_sq_tree (by decide) u (Nat.zero_le u) hu
+lemma f125SubNat_self (u : Fin 125) : f125SubNat u.1 u.1 = 0 := by
+  simpa [beq_iff_eq] using allTree_spec 7 0 125 _ f125_sub_self_tree (by decide) u.1 (Nat.zero_le _) u.2
+
+lemma f125SubNat_sub_cancel (x w : Fin 125) : f125SubNat x.1 (f125SubNat x.1 w.1) = w.1 := by
+  have h1 := allTree_spec 7 0 125 _ f125_sub_cancel_tree (by decide) x.1 (Nat.zero_le _) x.2
+  simpa [beq_iff_eq] using allTree_spec 7 0 125 _ h1 (by decide) w.1 (Nat.zero_le _) w.2
+
+lemma f125SubNat_neg_sub (x y : Fin 125) : f125SubNat y.1 x.1 = f125NegNat (f125SubNat x.1 y.1) := by
+  have h1 := allTree_spec 7 0 125 _ f125_neg_sub_tree (by decide) x.1 (Nat.zero_le _) x.2
+  simpa [beq_iff_eq] using allTree_spec 7 0 125 _ h1 (by decide) y.1 (Nat.zero_le _) y.2
+
+lemma f125SubNat_zero_iff (x y : Fin 125) : f125SubNat x.1 y.1 = 0 ↔ x = y := by
+  constructor
+  · intro h
+    have h1 := allTree_spec 7 0 125 _ f125_sub_zero_tree (by decide) x.1 (Nat.zero_le _) x.2
+    have h2 := allTree_spec 7 0 125 _ h1 (by decide) y.1 (Nat.zero_le _) y.2
+    rw [if_pos (beq_iff_eq.mpr h), beq_iff_eq] at h2
+    exact Fin.ext h2
+  · rintro rfl; exact f125SubNat_self x
+
+lemma f125NegNat_inv (u : ℕ) (hu : u < 125) : f125NegNat (f125NegNat u) = u := by
+  simpa [beq_iff_eq] using allTree_spec 7 0 125 _ f125_neg_inv_tree (by decide) u (Nat.zero_le _) hu
+
+lemma f125IsSqNat_neg (u : ℕ) (hu : u < 125) : f125IsSqNat (f125NegNat u) = f125IsSqNat u := by
+  simpa [beq_iff_eq] using allTree_spec 7 0 125 _ f125_neg_sq_tree (by decide) u (Nat.zero_le _) hu
+
+/-- 3-digit additive identity `(y - (x - w)) = -((x - y) - w)` in `(ZMod 5)³`! -/
+lemma f125SubNat_triangle (x y w : Fin 125) :
+    f125SubNat y.1 (f125SubNat x.1 w.1) = f125NegNat (f125SubNat (f125SubNat x.1 y.1) w.1) := by
+  -- Prove coordinatewise mod 5 via `ZMod 5`!
+  have hdigit : ∀ a b c : ℕ, a < 5 → b < 5 → c < 5 →
+      (b + 5 - (a + 5 - c) % 5) % 5 = (0 + 5 - ((a + 5 - b) % 5 + 5 - c) % 5) % 5 := by
+    decide
+  have hx := x.2; have hy := y.2; have hw := w.2
+  -- Extract the 3 base-5 digits of `f125Pack`!
+  have hpack_mod : ∀ a0 a1 a2 : ℕ, f125Pack a0 a1 a2 % 5 = a0 % 5 := by
+    intro a0 a1 a2; unfold f125Pack; omega
+  have hpack_div5 : ∀ a0 a1 a2 : ℕ, (f125Pack a0 a1 a2 / 5) % 5 = a1 % 5 := by
+    intro a0 a1 a2; unfold f125Pack; omega
+  have hpack_div25 : ∀ a0 a1 a2 : ℕ, f125Pack a0 a1 a2 / 25 = a2 % 5 := by
+    intro a0 a1 a2; unfold f125Pack; omega
+  dsimp only [f125NegNat, f125SubNat]
+  rw [hpack_mod, hpack_div5, hpack_div25, hpack_mod, hpack_div5, hpack_div25,
+    hpack_mod, hpack_div5, hpack_div25]
+  dsimp only [f125Pack]
+  rw [hdigit (x.1 % 5) (y.1 % 5) (w.1 % 5) (by omega) (by omega) (by omega),
+    hdigit ((x.1 / 5) % 5) ((y.1 / 5) % 5) ((w.1 / 5) % 5) (by omega) (by omega) (by omega),
+    hdigit (x.1 / 25) (y.1 / 25) (w.1 / 25) (by omega) (by omega) (by omega)]
+  simp
 
 lemma paley125Adj_irrefl (x : Fin 125) : ¬ paley125Adj x x := by
   simp [paley125Adj, f125SubNat_self, f125IsSqNat]
 
 lemma paley125Adj_sym (x y : Fin 125) (h : paley125Adj x y) : paley125Adj y x := by
   unfold paley125Adj at h ⊢
-  rw [f125SubNat_neg_sub, f125IsSqNat_neg _ (f125Pack_lt _ _ _)]
+  rw [f125SubNat_neg_sub, f125IsSqNat_neg (f125SubNat x.1 y.1) (f125SubNat_lt x.1 y.1)]
   exact h
 
 lemma paley125Adj_deg (x : Fin 125) :
@@ -338,7 +385,7 @@ lemma paley125Adj_deg (x : Fin 125) :
   refine Finset.card_bij (fun y _ => f125SubNat x.1 y.1) ?_ ?_ ?_
   · intro y hy
     exact Finset.mem_filter.mpr
-      ⟨Finset.mem_Ico.mpr ⟨Nat.zero_le _, f125Pack_lt _ _ _⟩, (Finset.mem_filter.mp hy).2⟩
+      ⟨Finset.mem_Ico.mpr ⟨Nat.zero_le _, f125SubNat_lt _ _⟩, (Finset.mem_filter.mp hy).2⟩
   · intro y1 _ y2 _ h
     have h1 := congrArg (f125SubNat x.1) h
     rw [f125SubNat_sub_cancel x y1, f125SubNat_sub_cancel x y2] at h1
@@ -355,7 +402,7 @@ lemma paley125Adj_deg (x : Fin 125) :
 lemma paley125Adj_mu (x y : Fin 125) (hxy : x ≠ y) (hnadj : ¬ paley125Adj x y) :
     (Finset.univ.filter (fun z : Fin 125 => paley125Adj x z ∧ paley125Adj y z)).card = 31 := by
   let d := f125SubNat x.1 y.1
-  have hd_lt : d < 125 := f125Pack_lt _ _ _
+  have hd_lt : d < 125 := f125SubNat_lt x.1 y.1
   have hd_ne0 : d ≠ 0 := mt (f125SubNat_zero_iff x y).mp hxy
   have hd_nsq : f125IsSqNat d = false := by
     cases h : f125IsSqNat d
@@ -372,19 +419,14 @@ lemma paley125Adj_mu (x y : Fin 125) (hxy : x ≠ y) (hnadj : ¬ paley125Adj x y
   · intro z hz
     rcases (Finset.mem_filter.mp hz).2 with ⟨h1, h2⟩
     refine Finset.mem_filter.mpr
-      ⟨Finset.mem_Ico.mpr ⟨Nat.zero_le _, f125Pack_lt _ _ _⟩, Bool.and_eq_true_iff.mpr ⟨h1, ?_⟩⟩
+      ⟨Finset.mem_Ico.mpr ⟨Nat.zero_le _, f125SubNat_lt _ _⟩, Bool.and_eq_true_iff.mpr ⟨h1, ?_⟩⟩
     have hrew : f125SubNat d (f125SubNat x.1 z.1) = f125NegNat (f125SubNat y.1 z.1) := by
-      have ht := f125SubNat_triangle x y z
-      have hneg_inv : ∀ u : ℕ, u < 125 → f125NegNat (f125NegNat u) = u := by
-        intro u hu; unfold f125NegNat f125SubNat f125Pack; omega
-      have hsub := f125SubNat_sub_cancel x z
-      dsimp only [d]
-      have := f125SubNat_triangle x y ⟨f125SubNat x.1 z.1, f125Pack_lt _ _ _⟩
-      rw [f125SubNat_sub_cancel x z] at this
-      have h2' := congrArg f125NegNat this
-      rw [hneg_inv _ (f125Pack_lt _ _ _)] at h2'
+      have ht := f125SubNat_triangle x y ⟨f125SubNat x.1 z.1, f125SubNat_lt _ _⟩
+      rw [f125SubNat_sub_cancel x z] at ht
+      have h2' := congrArg f125NegNat ht
+      rw [f125NegNat_inv _ (f125SubNat_lt _ _)] at h2'
       exact h2'.symm
-    rw [hrew, f125IsSqNat_neg _ (f125Pack_lt _ _ _)]
+    rw [hrew, f125IsSqNat_neg (f125SubNat y.1 z.1) (f125SubNat_lt y.1 z.1)]
     exact h2
   · intro z1 _ z2 _ h
     have h1 := congrArg (f125SubNat x.1) h
@@ -398,7 +440,8 @@ lemma paley125Adj_mu (x y : Fin 125) (hxy : x ≠ y) (hnadj : ¬ paley125Adj x y
     · show f125IsSqNat (f125SubNat x.1 (f125SubNat x.1 w)) = true
       rw [f125SubNat_sub_cancel x ⟨w, hw_lt⟩]; exact hboth.1
     · show f125IsSqNat (f125SubNat y.1 (f125SubNat x.1 w)) = true
-      rw [f125SubNat_triangle x y ⟨w, hw_lt⟩, f125IsSqNat_neg _ (f125Pack_lt _ _ _)]
+      rw [f125SubNat_triangle x y ⟨w, hw_lt⟩,
+        f125IsSqNat_neg (f125SubNat (f125SubNat x.1 y.1) w) (f125SubNat_lt _ _)]
       exact hboth.2
 
 /-- **PROBLEM 1 OBSTRUCTION (PART A — NO 25-ELEMENT INDEPENDENT SET IN PALEY(125))**:
@@ -439,7 +482,7 @@ theorem paley125_no_25_clique (A : Finset (Fin 125)) (hA : A.card = 25) :
     (beq_iff_eq.mp hsub2).symm
   have hd_ne : f125SubNat x.1 y.1 ≠ 0 := mt (f125SubNat_zero_iff x y).mp hne
   have hflip := allTree_spec 7 0 125 _ f125_gen_flips_tree (by decide)
-    (f125SubNat x.1 y.1) (Nat.zero_le _) (f125Pack_lt _ _ _)
+    (f125SubNat x.1 y.1) (Nat.zero_le _) (f125SubNat_lt _ _)
   rw [if_neg (by simpa using hd_ne), beq_iff_eq] at hflip
   unfold paley125Adj at hadj hsq
   change f125IsSqNat (f125SubNat (f125MulNat 5 x.1) (f125MulNat 5 y.1)) = true at hadj

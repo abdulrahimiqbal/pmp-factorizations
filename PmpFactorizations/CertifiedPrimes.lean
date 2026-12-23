@@ -214,7 +214,7 @@ def getNat : List ℕ → ℕ → ℕ
 
 /-- Fuel-based balanced binary-tree checker over `[lo, hi)`. -/
 def allRangeFuel : ℕ → ℕ → ℕ → (ℕ → Bool) → Bool
-  | 0, _, _, _ => true
+  | 0, lo, hi, f => if hi ≤ lo then true else f lo
   | fuel + 1, lo, hi, f =>
       if hi ≤ lo then true
       else if lo + 1 == hi then f lo
@@ -230,8 +230,12 @@ lemma allRangeFuel_spec :
   intro fuel
   induction fuel with
   | zero =>
-      intro lo hi f _ hlen x hlo hhi
-      omega
+      intro lo hi f htrue hlen x hlo hhi
+      simp only [allRangeFuel] at htrue
+      have hnotle : ¬ hi ≤ lo := by omega
+      rw [if_neg hnotle] at htrue
+      have hxeq : x = lo := by omega
+      rwa [hxeq]
   | succ k ih =>
       intro lo hi f htrue hlen x hlo hhi
       simp only [allRangeFuel] at htrue
