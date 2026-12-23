@@ -37,10 +37,11 @@ lemma indexSubgroup_index (p d : ℕ) [Fact p.Prime] (hd : 0 < d) (hdvd : d ∣ 
     (indexSubgroup p d).index = d := by
   classical
   have hp_prime : Nat.Prime p := Fact.out
+  have hp2 : 2 ≤ p := hp_prime.two_le
   obtain ⟨g, hg⟩ := IsCyclic.exists_generator (α := (ZMod p)ˣ)
   have hcard_u : Fintype.card (ZMod p)ˣ = p - 1 := ZMod.card_units p
   have hord_g : orderOf g = p - 1 := by
-    rw [orderOf_eq_card_of_forall_mem_zpowers hg, hcard_u]
+    rw [orderOf_eq_card_of_forall_mem_zpowers hg, Nat.card_eq_fintype_card, hcard_u]
   let q := (p - 1) / d
   have hdq : d * q = p - 1 := Nat.mul_div_cancel' hdvd
   have hq_pos : 0 < q := Nat.div_pos (Nat.le_of_dvd (by omega) hdvd) hd
@@ -60,39 +61,41 @@ lemma indexSubgroup_index (p d : ℕ) [Fact p.Prime] (hd : 0 < d) (hdvd : d ∣ 
       have h2lt : d * k2.1 < p - 1 := by
         calc d * k2.1 < d * q := Nat.mul_lt_mul_of_pos_left k2.2 hd
           _ = p - 1 := hdq
-      have hz : g ^ (((d * k1.1 : ℕ) : ℤ) - ((d * k2.1 : ℕ) : ℤ)) = 1 := by
-        rw [zpow_sub, zpow_natCast, zpow_natCast, heq, mul_inv_cancel]
-      have hdvd' := orderOf_dvd_of_zpow_eq_one hz
-      rw [hord_g] at hdvd'
-      have hdiff0 : ((d * k1.1 : ℕ) : ℤ) - ((d * k2.1 : ℕ) : ℤ) = 0 := by
-        rcases hdvd' with ⟨t, ht⟩
-        have ht0 : t = 0 := by nlinarith
-        omega
-      have hmul_eq : d * k1.1 = d * k2.1 := by omega
+      have hmul_eq : d * k1.1 = d * k2.1 :=
+        pow_inj_of_lt_orderOf (by rw [hord_g]; exact h1lt) (by rw [hord_g]; exact h2lt) heq
       exact Fin.ext (Nat.eq_of_mul_eq_mul_left hd hmul_eq)
     · rintro ⟨u, hu⟩
-      rcases hg u with ⟨m, hm⟩
-      have hpm1_pos : 0 < p - 1 := by omega
-      let r := (m % (p - 1 : ℤ)).toNat
-      have hr_lt : r < p - 1 := by
-        have := Int.emod_lt_of_pos m (Int.ofNat_pos.mpr hpm1_pos)
-        have := Int.emod_nonneg m (Int.ofNat_pos.mpr hpm1_pos).ne'
-        omega
-      have hgr : g ^ r = u := by
-        have hr_eq : (r : ℤ) = m % (p - 1 : ℤ) :=
-          Int.toNat_of_nonneg (Int.emod_nonneg m (by omega))
-        rw [← zpow_natCast, hr_eq, ← hm]
-        have hdiv : (p - 1 : ℤ) ∣ (m % (p - 1 : ℤ) - m) := by
-          use -(m / (p - 1 : ℤ))
-          linarith [Int.ediv_add_emod m (p - 1 : ℤ)]
-        rcases hdiv with ⟨t, ht⟩
-        rw [show m % (p - 1 : ℤ) = m + (p - 1 : ℤ) * t by linarith,
-          zpow_add, zpow_mul, zpow_natCast, ← hord_g, pow_orderOf_eq_one, one_zpow, mul_one]
+      have hpow_mod : ∀ n : ℕ, g ^ (n % (p - 1)) = g ^ n := by
+        intro n
+        have hdm : (p - 1) * (n / (p - 1)) + n % (p - 1) = n := Nat.div_add_mod n (p - 1)
+        conv_rhs => rw [← hdm, pow_add, pow_mul, ← hord_g, pow_orderOf_eq_one, one_pow, one_mul]
+      have hex_r : ∃ r < p - 1, g ^ r = u := by
+        rcases hg u with ⟨m, hm⟩
+        change g ^ m = u at hm
+        have hpm1_pos : 0 < p - 1 := by omega
+        cases m with
+        | ofNat n =>
+            refine ⟨n % (p - 1), Nat.mod_lt n hpm1_pos, ?_⟩
+            rw [hpow_mod, ← zpow_natCast, hm]
+        | negSucc n =>
+            let t := (n + 1) * (p - 2)
+            refine ⟨t % (p - 1), Nat.mod_lt t hpm1_pos, ?_⟩
+            rw [hpow_mod]
+            have hinv : g ^ (n + 1) * g ^ t = 1 := by
+              rw [← pow_add]
+              have heq : n + 1 + t = (p - 1) * (n + 1) := by
+                dsimp only [t]
+                have hp1 : p - 1 = (p - 2) + 1 := by omega
+                rw [hp1]; ring
+              rw [heq, pow_mul, ← hord_g, pow_orderOf_eq_one, one_pow]
+            rw [← hm, zpow_negSucc]
+            exact (inv_eq_of_mul_eq_one_right hinv).symm
+      rcases hex_r with ⟨r, hr_lt, hgr⟩
       have huq : g ^ (r * q) = 1 := by
         rw [pow_mul, hgr]; exact hu
       have hdvd_rq := orderOf_dvd_of_pow_eq_one huq
       rw [hord_g, ← hdq] at hdvd_rq
-      have hd_r : d ∣ r := (Nat.mul_dvd_mul_iff_right hq_pos).mp (by rwa [mul_comm])
+      have hd_r : d ∣ r := (Nat.mul_dvd_mul_iff_right hq_pos).mp hdvd_rq
       rcases hd_r with ⟨k, hk⟩
       have hk_lt : k < q := by
         have : d * k < d * q := by rw [← hk, hdq]; exact hr_lt
@@ -114,7 +117,7 @@ lemma exists_nonsquare_in_indexSubgroup (p d : ℕ) [Fact p.Prime]
   have hp_prime : Nat.Prime p := Fact.out
   obtain ⟨g, hg⟩ := IsCyclic.exists_generator (α := (ZMod p)ˣ)
   have hord_g : orderOf g = p - 1 := by
-    rw [orderOf_eq_card_of_forall_mem_zpowers hg, ZMod.card_units]
+    rw [orderOf_eq_card_of_forall_mem_zpowers hg, Nat.card_eq_fintype_card, ZMod.card_units]
   refine ⟨((g ^ d : (ZMod p)ˣ) : ZMod p), ⟨g ^ d, rfl, ?_⟩, ?_⟩
   · show (g ^ d) ^ ((p - 1) / d) = 1
     rw [← pow_mul, Nat.mul_div_cancel' hdvd, ← hord_g, pow_orderOf_eq_one]
@@ -123,15 +126,16 @@ lemma exists_nonsquare_in_indexSubgroup (p d : ℕ) [Fact p.Prime]
       intro h0; rw [h0, mul_zero] at hr; exact (g ^ d).ne_zero hr
     let ur : (ZMod p)ˣ := Units.mk0 r hr0
     rcases hg ur with ⟨k, hk⟩
+    change g ^ k = ur at hk
     have hpow_eq : g ^ (d : ℤ) = g ^ (2 * k) := by
       apply Units.ext
       rw [zpow_natCast, show 2 * k = k + k by ring, zpow_add, hk]
       simpa [ur] using hr
     have hz : g ^ ((d : ℤ) - 2 * k) = 1 := by
       rw [zpow_sub, hpow_eq, mul_inv_cancel]
-    have hdvd_p := orderOf_dvd_of_zpow_eq_one hz
+    have hdvd_p := orderOf_dvd_zpow hz
     rw [hord_g] at hdvd_p
-    have h2_p : (2 : ℤ) ∣ (p - 1 : ℤ) := by
+    have h2_p : (2 : ℤ) ∣ ((p - 1 : ℕ) : ℤ) := by
       have := hp_prime.odd_of_ne_two hp2
       rcases this with ⟨m, hm⟩
       exact ⟨m, by omega⟩

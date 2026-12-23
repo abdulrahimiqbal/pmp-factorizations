@@ -35,12 +35,38 @@ section CosetScaling
 
 variable {p : ℕ} [Fact p.Prime]
 
+/-- Helper: `g ^ z = 1 → (orderOf g : ℤ) ∣ z` (self-contained, no API-name fragility). -/
+lemma orderOf_dvd_zpow {G : Type*} [Group G] {g : G} {z : ℤ} (h : g ^ z = 1) :
+    (orderOf g : ℤ) ∣ z := by
+  cases z with
+  | ofNat n =>
+      rcases orderOf_dvd_of_pow_eq_one (by simpa using h) with ⟨q, hq⟩
+      exact ⟨q, by exact_mod_cast hq⟩
+  | negSucc n =>
+      have h1 : (g ^ (n + 1))⁻¹ = 1 := by simpa [zpow_negSucc] using h
+      rcases orderOf_dvd_of_pow_eq_one (inv_eq_one.mp h1) with ⟨q, hq⟩
+      exact ⟨-(q : ℤ), by omega⟩
+
+/-- Helper: `g ^ a = g ^ b → (orderOf g : ℤ) ∣ (a : ℤ) - (b : ℤ)`. -/
+lemma orderOf_dvd_sub_of_pow_eq {G : Type*} [Group G] {g : G} {a b : ℕ}
+    (h : g ^ a = g ^ b) : (orderOf g : ℤ) ∣ (a : ℤ) - (b : ℤ) := by
+  apply orderOf_dvd_zpow
+  rw [zpow_sub, zpow_natCast, zpow_natCast, h, mul_inv_cancel]
+
+/-- Helper: `g ^ a = g ^ b` with `a, b < orderOf g` forces `a = b`. -/
+lemma pow_inj_of_lt_orderOf {G : Type*} [Group G] {g : G} {a b : ℕ}
+    (ha : a < orderOf g) (hb : b < orderOf g) (h : g ^ a = g ^ b) : a = b := by
+  rcases orderOf_dvd_sub_of_pow_eq h with ⟨t, ht⟩
+  have ht0 : t = 0 := by nlinarith
+  omega
+
 /-- For `p ≡ 1 (mod 4)`, `-1 : ZMod p` is a square! -/
 lemma neg_one_isSquare_of_mod_four (h4 : p % 4 = 1) : IsSquare (-1 : ZMod p) := by
   have hp_prime : Nat.Prime p := Fact.out
+  have hp2 : 2 ≤ p := hp_prime.two_le
   obtain ⟨g, hg⟩ := IsCyclic.exists_generator (α := (ZMod p)ˣ)
   have hord : orderOf g = p - 1 := by
-    rw [orderOf_eq_card_of_forall_mem_zpowers hg, ZMod.card_units]
+    rw [orderOf_eq_card_of_forall_mem_zpowers hg, Nat.card_eq_fintype_card, ZMod.card_units]
   have hdiv4 : 4 ∣ p - 1 := by omega
   rcases hdiv4 with ⟨k, hk⟩
   -- `(g^k)^2 = g^(2k) = g^((p-1)/2) = -1`!
@@ -87,9 +113,9 @@ theorem coset_scaling_rook_placement
   have hm0_H : m0 ∈ H := (hhit 1).choose_spec.1
   have hm0_Q : memNormSubgroup H ((m0 : ZMod p) ^ 2 - δ) := by
     rcases (hhit 1).choose_spec.2 with ⟨h, hhH, heq⟩
-    exact ⟨h, by simpa using heq.symm, hhH⟩
+    exact ⟨h, by simpa [m0] using heq.symm, hhH⟩
   -- For any coset `q : (ZMod p)ˣ ⧸ H`, let `mCoset q ∈ H` satisfy `(mCoset q)^2 - δ ∈ (q.out⁻¹)^2 • H`.
-  let mCoset (q : (ZMod p)ˣ ⧸ H) : (ZMod p)ˣ := (hhit (Quotient.out q)⁻¹ ^ 2).choose
+  let mCoset (q : (ZMod p)ˣ ⧸ H) : (ZMod p)ˣ := (hhit ((Quotient.out q)⁻¹ ^ 2)).choose
   have hmCoset_H : ∀ q, mCoset q ∈ H := fun q => (hhit _).choose_spec.1
   -- Crucial: for ANY `u : (ZMod p)ˣ`, `u^2 * ((mCoset ↑u)^2 - δ) ∈ H`!
   have hmCoset_Q : ∀ u : (ZMod p)ˣ,
@@ -327,9 +353,12 @@ lemma star_extChar (χ : (ZMod p)ˣ →* ℂ) (x : ZMod p) :
     starRingEnd ℂ (extChar χ x) = extChar χ x⁻¹ := by
   by_cases hx : x = 0
   · subst hx; simp
-  · have hxu : x = (Units.mk0 x hx : ZMod p) := rfl
-    have hxi : x⁻¹ = ((Units.mk0 x hx)⁻¹ : (ZMod p)ˣ) := by simp
-    rw [hxu, hxi, extChar_units, extChar_units, star_char]
+  · have h1 : extChar χ x = χ (Units.mk0 x hx) := by
+      simpa using extChar_units χ (Units.mk0 x hx)
+    have h2 : extChar χ x⁻¹ = χ (Units.mk0 x hx)⁻¹ := by
+      have hxi : x⁻¹ = (((Units.mk0 x hx)⁻¹ : (ZMod p)ˣ) : ZMod p) := by simp
+      rw [hxi, extChar_units]
+    rw [h1, h2, star_char]
 
 /-- Orthogonality of a nontrivial character: `∑ u : (ZMod p)ˣ, χ u = 0`. -/
 lemma sum_char_eq_zero {χ : (ZMod p)ˣ →* ℂ} (hχ : χ ≠ 1) :
@@ -396,7 +425,7 @@ theorem jacobiSum_norm_sq {ψ χ : (ZMod p)ˣ →* ℂ}
   -- Compute `J * star J` as a double sum over `S × S`!
   have hmul : jacobiSum ψ χ * starRingEnd ℂ (jacobiSum ψ χ) =
       ∑ ab ∈ S ×ˢ S, extChar ψ (ab.1 * ab.2⁻¹) * extChar χ ((1 - ab.1) * (1 - ab.2)⁻¹) := by
-    rw [hJ_eq, map_sum, Finset.sum_mul_sum]
+    rw [hJ_eq, map_sum, Finset.sum_mul_sum, ← Finset.sum_product']
     refine Finset.sum_congr rfl (fun ab _ => ?_)
     simp only [map_mul, star_extChar, extChar_mul]
     ring
@@ -484,7 +513,8 @@ theorem jacobiSum_norm_sq {ψ χ : (ZMod p)ˣ →* ℂ}
             field_simp [hb0, h1b] at h1; linear_combination h1
           exact hne (by linear_combination -h2)
         refine ⟨?_, by rw [mul_assoc, inv_mul_cancel₀ hb0, mul_one]⟩
-        field_simp [hb0, h1b, hden]
+        have hsub : -ab.1 + ab.2 ≠ 0 := fun h0 => hne (by linear_combination h0)
+        field_simp [hb0, h1b, hden, hsub]
         ring
       have r1 := recover ab1 hab1
       have r2 := recover ab2 hab2
@@ -508,7 +538,7 @@ theorem jacobiSum_norm_sq {ψ χ : (ZMod p)ˣ →* ℂ}
       have hb1 : b ≠ 1 := by
         intro h1
         have : uv.2 - 1 = uv.2 - uv.1 := (mul_inv_eq_one₀ hvu).mp h1
-        exact hu1 (by linear_combination -this)
+        exact hu1 (by linear_combination this)
       have ha0 : a ≠ 0 := mul_ne_zero hu0 hb0
       have ha1 : a ≠ 1 := by
         intro h1
@@ -527,8 +557,9 @@ theorem jacobiSum_norm_sq {ψ χ : (ZMod p)ˣ →* ℂ}
       ext
       · dsimp only [a]; rw [mul_assoc, mul_inv_cancel₀ hb0, mul_one]
       · have h1b : 1 - b ≠ 0 := sub_ne_zero.mpr hb1.symm
+        have h1u : 1 - uv.1 ≠ 0 := sub_ne_zero.mpr hu1.symm
         dsimp only [a, b]
-        field_simp [hvu, h1b]
+        field_simp [hvu, h1b, h1u]
         ring
     · intro _ _; rfl
   -- Evaluate `∑ uv ∈ off, ψ(u) χ(v) = (∑_{u ∈ S} ψ(u))(∑_{v ∈ S} χ(v)) - ∑_{u ∈ S} (ψχ)(u)`!
@@ -548,7 +579,7 @@ theorem jacobiSum_norm_sq {ψ χ : (ZMod p)ˣ →* ℂ}
       rw [← Finset.sum_filter_add_sum_filter_not (S ×ˢ S) (fun ab => ab.1 = ab.2)]
     have hprod : ∑ uv ∈ S ×ˢ S, extChar ψ uv.1 * extChar χ uv.2 =
         (∑ u ∈ S, extChar ψ u) * (∑ v ∈ S, extChar χ v) := by
-      rw [Finset.sum_mul_sum]
+      rw [Finset.sum_mul_sum, ← Finset.sum_product']
     have hdiag2 : ∑ uv ∈ diag, extChar ψ uv.1 * extChar χ uv.2 = ∑ u ∈ S, extChar (ψ * χ) u := by
       refine Finset.sum_nbij (fun uv => uv.1) ?_ ?_ ?_ ?_
       · intro uv huv; exact (Finset.mem_product.mp (Finset.mem_filter.mp huv).1).1
@@ -561,10 +592,10 @@ theorem jacobiSum_norm_sq {ψ χ : (ZMod p)ˣ →* ℂ}
         have heq := (Finset.mem_filter.mp huv).2
         rw [← heq]
         by_cases hu0 : uv.1 = 0
-        · subst hu0; simp
+        · rw [hu0]; simp
         · simp [extChar, dif_neg hu0]
     rw [hprod, hdiag2, hsum_S ψ hψ, hsum_S χ hχ, hsum_S (ψ * χ) hψχ] at htot
-    linear_combination htot
+    linear_combination -htot
   -- Assemble `J * star J = (p - 2) + 2 = p`!
   have hp2 : 2 ≤ p := (Fact.out : Nat.Prime p).two_le
   have hnorm_c : jacobiSum ψ χ * starRingEnd ℂ (jacobiSum ψ χ) = (p : ℂ) := by
@@ -596,13 +627,10 @@ lemma sum_shift_eq_jacobiSum (ψ χ : (ZMod p)ˣ →* ℂ) {δ : ZMod p} (hδ : 
   have hsub : u - δ = (-δ) * (1 - (Equiv.mulLeft₀ δ hδ).symm u) := by
     calc u - δ = δ * ((Equiv.mulLeft₀ δ hδ).symm u) - δ := by rw [hu]
       _ = (-δ) * (1 - (Equiv.mulLeft₀ δ hδ).symm u) := by ring
-  rw [hsub, ← hu, extChar_mul, extChar_mul]
-  have : extChar ψ δ * extChar ψ ((Equiv.mulLeft₀ δ hδ).symm u) *
-      (extChar χ (-δ) * extChar χ (1 - (Equiv.mulLeft₀ δ hδ).symm u)) =
-      extChar ψ δ * extChar χ (-δ) *
-        (extChar ψ ((Equiv.mulLeft₀ δ hδ).symm u) *
-         extChar χ (1 - (Equiv.mulLeft₀ δ hδ).symm u)) := by ring
-  rw [this, hu]
+  rw [hsub]
+  nth_rw 1 [← hu]
+  rw [extChar_mul, extChar_mul]
+  ring
 
 /-- **ELEMENTARY JACOBI-SUM COSET-HITTING THEOREM**:
 Let `p` be a prime, `d ≥ 1` an odd divisor of `(p - 1) / 4` (so `4 * d ∣ p - 1`),
@@ -622,32 +650,41 @@ theorem jacobi_sum_coset_hitting
       ∃ h : (ZMod p)ˣ, h ∈ H ∧ (m : ZMod p) ^ 2 - δ = (c : ZMod p) * (h : ZMod p) := by
   classical
   have hp_prime : Nat.Prime p := Fact.out
+  have hp2 : 2 ≤ p := hp_prime.two_le
   have hδ0 : δ ≠ 0 := memNormSubgroup_ne_zero hδH.1
   -- Pick a primitive root `g` of `(ZMod p)ˣ` and construct the `d` characters trivial on `H`
   -- and the `2d` characters trivial on `H²` explicitly using `Complex.exp (2πi k / n)`!
   obtain ⟨g, hg⟩ := IsCyclic.exists_generator (α := (ZMod p)ˣ)
   have hcard_u : Fintype.card (ZMod p)ˣ = p - 1 := ZMod.card_units p
   have hord_g : orderOf g = p - 1 := by
-    rw [orderOf_eq_card_of_forall_mem_zpowers hg, hcard_u]
+    rw [orderOf_eq_card_of_forall_mem_zpowers hg, Nat.card_eq_fintype_card, hcard_u]
   -- Discrete log `dlog : (ZMod p)ˣ → ℕ` with `g ^ (dlog u) = u` and `dlog u < p - 1`.
+  have hpow_mod : ∀ n : ℕ, g ^ (n % (p - 1)) = g ^ n := by
+    intro n
+    have hdm : (p - 1) * (n / (p - 1)) + n % (p - 1) = n := Nat.div_add_mod n (p - 1)
+    conv_rhs => rw [← hdm, pow_add, pow_mul, ← hord_g, pow_orderOf_eq_one, one_pow, one_mul]
   have hdlog_ex : ∀ u : (ZMod p)ˣ, ∃ k < p - 1, g ^ k = u := by
     intro u
     rcases hg u with ⟨k, hk⟩
-    have hm : 0 < p - 1 := by omega
-    let r := (k % (p - 1 : ℤ)).toNat
-    have hr_lt : r < p - 1 := by
-      have h1 := Int.emod_lt_of_pos k (Int.ofNat_pos.mpr hm)
-      have h0 := Int.emod_nonneg k (Int.ofNat_pos.mpr hm).ne'
-      omega
-    refine ⟨r, hr_lt, ?_⟩
-    have hr_eq : (r : ℤ) = k % (p - 1 : ℤ) := Int.toNat_of_nonneg (Int.emod_nonneg k (by omega))
-    rw [← zpow_natCast, hr_eq, ← hk]
-    have hdiv : (p - 1 : ℤ) ∣ (k % (p - 1 : ℤ) - k) := by
-      use -(k / (p - 1 : ℤ))
-      linarith [Int.ediv_add_emod k (p - 1 : ℤ)]
-    rcases hdiv with ⟨q, hq⟩
-    have hrew : k % (p - 1 : ℤ) = k + (p - 1 : ℤ) * q := by linarith
-    rw [hrew, zpow_add, zpow_mul, zpow_natCast, ← hord_g, pow_orderOf_eq_one, one_zpow, mul_one]
+    change g ^ k = u at hk
+    have hpm1_pos : 0 < p - 1 := by omega
+    cases k with
+    | ofNat n =>
+        refine ⟨n % (p - 1), Nat.mod_lt n hpm1_pos, ?_⟩
+        rw [hpow_mod, ← zpow_natCast, hk]
+    | negSucc n =>
+        let m := (n + 1) * (p - 2)
+        refine ⟨m % (p - 1), Nat.mod_lt m hpm1_pos, ?_⟩
+        rw [hpow_mod]
+        have hinv : g ^ (n + 1) * g ^ m = 1 := by
+          rw [← pow_add]
+          have heq : n + 1 + m = (p - 1) * (n + 1) := by
+            dsimp only [m]
+            have hp1 : p - 1 = (p - 2) + 1 := by omega
+            rw [hp1]; ring
+          rw [heq, pow_mul, ← hord_g, pow_orderOf_eq_one, one_pow]
+        rw [← hk, zpow_negSucc]
+        exact (inv_eq_of_mul_eq_one_right hinv).symm
   -- For any `m ∣ p - 1` and `j : ZMod m` (or `j : Fin m`), define the character
   -- `mkChar m hm j : (ZMod p)ˣ →* ℂ` sending `g ^ k ↦ exp(2πi * j * k / m)`!
   let mkChar (m : ℕ) (hm : m ∣ p - 1) (j : Fin m) : (ZMod p)ˣ →* ℂ :=
@@ -670,17 +707,16 @@ theorem jacobi_sum_coset_hitting
         have hu : g ^ ku = u := (hdlog_ex u).choose_spec.2
         have hv : g ^ kv = v := (hdlog_ex v).choose_spec.2
         have huv : g ^ kuv = u * v := (hdlog_ex (u * v)).choose_spec.2
-        have hcong : (p - 1 : ℤ) ∣ ((kuv : ℤ) - ((ku + kv : ℕ) : ℤ)) := by
-          have heq : g ^ ((kuv : ℤ) - ((ku + kv : ℕ) : ℤ)) = 1 := by
-            rw [zpow_sub, zpow_natCast, zpow_natCast, pow_add, hu, hv, huv, mul_inv_cancel]
-          have hd := orderOf_dvd_of_zpow_eq_one heq
-          rwa [hord_g] at hd
+        have hcong : ((p - 1 : ℕ) : ℤ) ∣ ((kuv : ℤ) - ((ku + kv : ℕ) : ℤ)) := by
+          have heq : g ^ kuv = g ^ (ku + kv) := by rw [pow_add, hu, hv, huv]
+          simpa [hord_g] using orderOf_dvd_sub_of_pow_eq heq
         have hm_z : (m : ℤ) ∣ ((kuv : ℤ) - ((ku + kv : ℕ) : ℤ)) :=
           dvd_trans (Int.ofNat_dvd.mpr hm) hcong
         rcases hm_z with ⟨q, hq⟩
         have hm0 : (m : ℂ) ≠ 0 := by
           have hmpos : 0 < m := Nat.pos_of_dvd_of_pos hm (by omega)
           exact Nat.cast_ne_zero.mpr hmpos.ne'
+        dsimp only
         rw [← Complex.exp_add]
         -- Exponent difference is `2πi * j * q` (an integer multiple of `2πi`)!
         have hexp :
@@ -692,8 +728,9 @@ theorem jacobi_sum_coset_hitting
             have := congrArg (Int.cast (R := ℂ)) hq
             push_cast at this; linear_combination this
           push_cast
+          rw [hq_c]
           field_simp [hm0]
-          rw [hq_c]; ring
+          try ring
         rw [hexp, Complex.exp_add, Complex.exp_int_mul_two_pi_mul_I, mul_one] }
   -- Crucial: characterize `u ∈ H` and `u ∈ H²` in terms of `dlog u`!
   -- Since `(ZMod p)ˣ` is cyclic of order `p - 1` and `H.index = d ∣ p - 1`,
@@ -715,12 +752,13 @@ theorem jacobi_sum_coset_hitting
       have hdvd := orderOf_dvd_of_pow_eq_one hpow1
       rw [hord_g] at hdvd
       have hpm1 : p - 1 = d * ((p - 1) / d) := (Nat.mul_div_cancel' hd_dvd).symm
-      rw [hpm1] at hdvd
+      have hdvd2 : d * ((p - 1) / d) ∣ (hdlog_ex u).choose * ((p - 1) / d) := by rwa [← hpm1]
       have hqpos : 0 < (p - 1) / d := Nat.div_pos (Nat.le_of_dvd (by omega) hd_dvd) hd_pos
-      exact (Nat.mul_dvd_mul_iff_right hqpos).mp (by rwa [mul_comm])
+      exact (Nat.mul_dvd_mul_iff_right hqpos).mp hdvd2
     -- Conversely, the set `{u | d ∣ dlog u}` has cardinality `(p - 1) / d = |H|`, so it equals `H`!
     have hS_card : (Finset.univ.filter (fun u : (ZMod p)ˣ => d ∣ (hdlog_ex u).choose)).card =
         (p - 1) / d := by
+      rw [← Finset.card_range ((p - 1) / d)]
       refine Finset.card_bij (fun u _ => (hdlog_ex u).choose / d) ?_ ?_ ?_
       · intro u hu
         have hlt := (hdlog_ex u).choose_spec.1
@@ -738,18 +776,9 @@ theorem jacobi_sum_coset_hitting
           calc d * q < d * ((p - 1) / d) := Nat.mul_lt_mul_of_pos_left hqlt hd_pos
             _ = p - 1 := Nat.mul_div_cancel' hd_dvd
         let u := g ^ (d * q)
-        have hdu : (hdlog_ex u).choose = d * q := by
-          have heq : g ^ (hdlog_ex u).choose = g ^ (d * q) := (hdlog_ex u).choose_spec.2
-          have hlt' := (hdlog_ex u).choose_spec.1
-          have hz : g ^ (((hdlog_ex u).choose : ℤ) - (d * q : ℤ)) = 1 := by
-            rw [zpow_sub, zpow_natCast, zpow_natCast, heq, mul_inv_cancel]
-          have hdvd := orderOf_dvd_of_zpow_eq_one hz
-          rw [hord_g] at hdvd
-          have hdiff0 : ((hdlog_ex u).choose : ℤ) - (d * q : ℤ) = 0 := by
-            rcases hdvd with ⟨t, ht⟩
-            have ht0 : t = 0 := by nlinarith
-            omega
-          omega
+        have hdu : (hdlog_ex u).choose = d * q :=
+          pow_inj_of_lt_orderOf (by rw [hord_g]; exact (hdlog_ex u).choose_spec.1)
+            (by rw [hord_g]; exact hlt) (hdlog_ex u).choose_spec.2
         refine ⟨u, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ⟨q, hdu⟩⟩, ?_⟩
         rw [hdu, Nat.mul_div_cancel_left q hd_pos]
     intro u
@@ -762,7 +791,7 @@ theorem jacobi_sum_coset_hitting
       have hceq : (Finset.univ.filter (fun x : (ZMod p)ˣ => x ∈ H)).card =
           (Finset.univ.filter (fun x : (ZMod p)ˣ => d ∣ (hdlog_ex x).choose)).card := by
         rw [hS_card, ← hHcard]
-        exact Fintype.card_subtype _
+        exact (Fintype.card_subtype _).symm
       have heq_set := Finset.eq_of_subset_of_card_le hsub (le_of_eq hceq.symm)
       have : u ∈ Finset.univ.filter (fun x : (ZMod p)ˣ => x ∈ H) := by
         rw [heq_set]; exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, hdu⟩
@@ -777,12 +806,11 @@ theorem jacobi_sum_coset_hitting
     · rintro ⟨q, hq⟩
       let m := g ^ (d * q)
       have hm_dlog : d ∣ (hdlog_ex m).choose := by
-        have hz : g ^ (((hdlog_ex m).choose : ℤ) - (d * q : ℤ)) = 1 := by
-          rw [zpow_sub, zpow_natCast, zpow_natCast, (hdlog_ex m).choose_spec.2, mul_inv_cancel]
         have hdz : (d : ℤ) ∣ ((hdlog_ex m).choose : ℤ) := by
-          have h1 : (d : ℤ) ∣ (((hdlog_ex m).choose : ℤ) - (d * q : ℤ)) :=
-            dvd_trans (Int.ofNat_dvd.mpr hd_dvd) (by simpa [hord_g] using orderOf_dvd_of_zpow_eq_one hz)
-          have h2 : (d : ℤ) ∣ (d * q : ℤ) := ⟨q, rfl⟩
+          have h1 : (d : ℤ) ∣ (((hdlog_ex m).choose : ℤ) - ((d * q : ℕ) : ℤ)) :=
+            dvd_trans (Int.ofNat_dvd.mpr hd_dvd)
+              (by simpa [hord_g] using orderOf_dvd_sub_of_pow_eq (hdlog_ex m).choose_spec.2)
+          have h2 : (d : ℤ) ∣ ((d * q : ℕ) : ℤ) := ⟨q, by push_cast; ring⟩
           simpa using dvd_add h1 h2
         exact Int.ofNat_dvd.mp hdz
       refine ⟨m, (hmemH_iff m).mpr hm_dlog, ?_⟩
@@ -791,17 +819,16 @@ theorem jacobi_sum_coset_hitting
     · rintro ⟨m, hmH, rfl⟩
       have hdm : d ∣ (hdlog_ex m).choose := (hmemH_iff m).mp hmH
       rcases hdm with ⟨q, hq⟩
-      have hz : g ^ (((hdlog_ex (m ^ 2)).choose : ℤ) - (2 * d * q : ℤ)) = 1 := by
-        rw [zpow_sub, zpow_natCast, zpow_natCast, (hdlog_ex (m ^ 2)).choose_spec.2]
-        have : g ^ (2 * d * q) = m ^ 2 := by
-          rw [show 2 * d * q = (d * q) * 2 by ring, pow_mul, ← hq, (hdlog_ex m).choose_spec.2]
-        rw [this, mul_inv_cancel]
+      have hpow_eq : g ^ (hdlog_ex (m ^ 2)).choose = g ^ (2 * d * q) := by
+        rw [(hdlog_ex (m ^ 2)).choose_spec.2, show 2 * d * q = (d * q) * 2 by ring, pow_mul,
+          ← hq, (hdlog_ex m).choose_spec.2]
       have h2dz : (2 * d : ℤ) ∣ ((hdlog_ex (m ^ 2)).choose : ℤ) := by
-        have h1 : (2 * d : ℤ) ∣ (((hdlog_ex (m ^ 2)).choose : ℤ) - (2 * d * q : ℤ)) :=
-          dvd_trans (Int.ofNat_dvd.mpr h2d_dvd) (by simpa [hord_g] using orderOf_dvd_of_zpow_eq_one hz)
-        have h2 : (2 * d : ℤ) ∣ (2 * d * q : ℤ) := ⟨q, rfl⟩
+        have h1 : ((2 * d : ℕ) : ℤ) ∣ (((hdlog_ex (m ^ 2)).choose : ℤ) - ((2 * d * q : ℕ) : ℤ)) :=
+          dvd_trans (Int.ofNat_dvd.mpr h2d_dvd)
+            (by simpa [hord_g] using orderOf_dvd_sub_of_pow_eq hpow_eq)
+        have h2 : ((2 * d : ℕ) : ℤ) ∣ ((2 * d * q : ℕ) : ℤ) := ⟨q, by push_cast; ring⟩
         simpa using dvd_add h1 h2
-      exact Int.ofNat_dvd.mp h2dz
+      exact Int.ofNat_dvd.mp (by simpa using h2dz)
   -- Indicator sum over `Fin m`: `∑ j : Fin m, mkChar m hm j u = if m ∣ dlog u then m else 0`!
   have hind_char : ∀ (m : ℕ) (hm : m ∣ p - 1) (u : (ZMod p)ˣ),
       ∑ j : Fin m, mkChar m hm j u = if m ∣ (hdlog_ex u).choose then (m : ℂ) else 0 := by
@@ -823,7 +850,7 @@ theorem jacobi_sum_coset_hitting
       have hζ1 : ζ = 1 := by
         dsimp only [ζ]
         have : 2 * Real.pi * Complex.I * (k : ℂ) / (m : ℂ) = (q : ℕ) * (2 * Real.pi * Complex.I) := by
-          rw [hq]; push_cast; field_simp [hm0]; ring
+          rw [hq]; push_cast; field_simp [hm0]
         rw [this, Complex.exp_nat_mul_two_pi_mul_I]
       simp [hζ1]
     · rw [if_neg hdiv]
@@ -848,7 +875,7 @@ theorem jacobi_sum_coset_hitting
         dsimp only [ζ]
         rw [← Complex.exp_nat_mul]
         have : (m : ℂ) * (2 * Real.pi * Complex.I * (k : ℂ) / (m : ℂ)) =
-            (k : ℕ) * (2 * Real.pi * Complex.I) := by field_simp [hm0]; ring
+            (k : ℕ) * (2 * Real.pi * Complex.I) := by field_simp [hm0]
         rw [this, Complex.exp_nat_mul_two_pi_mul_I]
       have hgeom := geom_sum_mul ζ m
       rw [hζm, sub_self] at hgeom
@@ -863,18 +890,10 @@ theorem jacobi_sum_coset_hitting
     · intro h1
       have hg1 : mkChar m hm j g = 1 := by rw [h1]; rfl
       -- Note `dlog g = 1` (since `p - 1 ≥ 4 > 1`)!
-      have hdlog_g : (hdlog_ex g).choose = 1 := by
-        have heq : g ^ (hdlog_ex g).choose = g ^ 1 := by simpa using (hdlog_ex g).choose_spec.2
-        have hlt := (hdlog_ex g).choose_spec.1
-        have hz : g ^ (((hdlog_ex g).choose : ℤ) - 1) = 1 := by
-          rw [zpow_sub, zpow_natCast, zpow_one, heq, mul_inv_cancel]
-        have hdvd := orderOf_dvd_of_zpow_eq_one hz
-        rw [hord_g] at hdvd
-        have hdiff0 : ((hdlog_ex g).choose : ℤ) - 1 = 0 := by
-          rcases hdvd with ⟨t, ht⟩
-          have ht0 : t = 0 := by nlinarith
-          omega
-        omega
+      have hdlog_g : (hdlog_ex g).choose = 1 :=
+        pow_inj_of_lt_orderOf (by rw [hord_g]; exact (hdlog_ex g).choose_spec.1)
+          (by rw [hord_g]; rcases h4d with ⟨k, hk⟩; have : 0 < k := by nlinarith; nlinarith)
+          (by simpa using (hdlog_ex g).choose_spec.2)
       change Complex.exp _ = 1 at hg1
       rw [hdlog_g, mul_one, Complex.exp_eq_one_iff] at hg1
       rcases hg1 with ⟨n, hn⟩
@@ -972,13 +991,11 @@ theorem jacobi_sum_coset_hitting
       rw [hind_u u, hind_u_sub u]
       by_cases hu : u = 0
       · have hnot : u ∉ N_fin := by
-          simp only [N_fin, Finset.mem_filter, Finset.mem_univ, true_and, not_exists]
-          intro hu'; exact absurd hu hu'
-        simp [hu, hnot]
+          intro hmem; rcases (Finset.mem_filter.mp hmem).2 with ⟨hu', _⟩; exact hu' hu
+        subst hu; simp [hnot]
       · by_cases hud : u - δ = 0
         · have hnot : u ∉ N_fin := by
-            simp only [N_fin, Finset.mem_filter, Finset.mem_univ, true_and, not_exists]
-            intro _ hud'; exact absurd hud hud'
+            intro hmem; rcases (Finset.mem_filter.mp hmem).2 with ⟨_, hud', _⟩; exact hud' hud
           simp [hu, hud, hnot]
         · rw [dif_pos hu, dif_pos hud]
           by_cases h1 : 2 * d ∣ (hdlog_ex (Units.mk0 u hu)).choose
@@ -986,12 +1003,10 @@ theorem jacobi_sum_coset_hitting
             · have hmem : u ∈ N_fin := Finset.mem_filter.mpr ⟨Finset.mem_univ _, hu, hud, h1, h2⟩
               rw [if_pos h1, if_pos h2, if_pos hmem]; push_cast; ring
             · have hnot : u ∉ N_fin := by
-                simp only [N_fin, Finset.mem_filter, Finset.mem_univ, true_and, not_exists]
-                intro _ _ _ h2'; exact h2 h2'
+                intro hmem; rcases (Finset.mem_filter.mp hmem).2 with ⟨_, _, _, h2'⟩; exact h2 h2'
               rw [if_pos h1, if_neg h2, if_neg hnot, mul_zero]
           · have hnot : u ∉ N_fin := by
-              simp only [N_fin, Finset.mem_filter, Finset.mem_univ, true_and, not_exists]
-              intro _ _ h1' _; exact h1 h1'
+              intro hmem; rcases (Finset.mem_filter.mp hmem).2 with ⟨_, _, h1', _⟩; exact h1 h1'
             rw [if_neg h1, if_neg hnot, zero_mul]
     simp_rw [hterm_u]
     rw [Finset.sum_ite_mem, Finset.univ_inter, Finset.sum_const, nsmul_eq_mul, mul_comm]
@@ -1057,21 +1072,22 @@ theorem jacobi_sum_coset_hitting
           else 0) = if u ∈ U2d then ((2 * d : ℕ) : ℂ) else 0 := by
         intro u
         by_cases hu : u = 0
-        · have hnot : u ∉ U2d := by simp [U2d, hu]
-          simp [hu, hnot]
+        · have hnot : u ∉ U2d := by
+            intro hmem; rcases (Finset.mem_filter.mp hmem).2 with ⟨hu', _⟩; exact hu' hu
+          subst hu; simp [hnot]
         · rw [dif_pos hu]
           by_cases h1 : 2 * d ∣ (hdlog_ex (Units.mk0 u hu)).choose
           · have hmem : u ∈ U2d := Finset.mem_filter.mpr ⟨Finset.mem_univ _, hu, h1⟩
             rw [if_pos h1, if_pos hmem]
           · have hnot : u ∉ U2d := by
-              simp only [U2d, Finset.mem_filter, Finset.mem_univ, true_and, not_exists]
-              intro _ h1'; exact h1 h1'
+              intro hmem; rcases (Finset.mem_filter.mp hmem).2 with ⟨_, h1'⟩; exact h1 h1'
             rw [if_neg h1, if_neg hnot]
       simp_rw [hite]
       rw [Finset.sum_ite_mem, Finset.univ_inter, Finset.sum_const, nsmul_eq_mul, mul_comm]
     have hU2d_card : U2d.card = (p - 1) / (2 * d) := by
       have h2dpos : 0 < 2 * d := by omega
-      refine Finset.card_bij (fun u hu =>
+      rw [← Finset.card_range ((p - 1) / (2 * d))]
+      refine Finset.card_bij (fun (u : ZMod p) (hu : u ∈ U2d) =>
         (hdlog_ex (Units.mk0 u (Finset.mem_filter.mp hu).2.choose)).choose / (2 * d)) ?_ ?_ ?_
       · intro u hu
         have hlt := (hdlog_ex (Units.mk0 u (Finset.mem_filter.mp hu).2.choose)).choose_spec.1
@@ -1092,18 +1108,9 @@ theorem jacobi_sum_coset_hitting
           calc 2 * d * q < 2 * d * ((p - 1) / (2 * d)) := Nat.mul_lt_mul_of_pos_left hqlt h2dpos
             _ = p - 1 := Nat.mul_div_cancel' h2d_dvd
         let u_unit := g ^ (2 * d * q)
-        have hdu : (hdlog_ex u_unit).choose = 2 * d * q := by
-          have heq : g ^ (hdlog_ex u_unit).choose = g ^ (2 * d * q) := (hdlog_ex u_unit).choose_spec.2
-          have hlt' := (hdlog_ex u_unit).choose_spec.1
-          have hz : g ^ (((hdlog_ex u_unit).choose : ℤ) - (2 * d * q : ℤ)) = 1 := by
-            rw [zpow_sub, zpow_natCast, zpow_natCast, heq, mul_inv_cancel]
-          have hdvd := orderOf_dvd_of_zpow_eq_one hz
-          rw [hord_g] at hdvd
-          have hdiff0 : ((hdlog_ex u_unit).choose : ℤ) - (2 * d * q : ℤ) = 0 := by
-            rcases hdvd with ⟨t, ht⟩
-            have ht0 : t = 0 := by nlinarith
-            omega
-          omega
+        have hdu : (hdlog_ex u_unit).choose = 2 * d * q :=
+          pow_inj_of_lt_orderOf (by rw [hord_g]; exact (hdlog_ex u_unit).choose_spec.1)
+            (by rw [hord_g]; exact hlt) (hdlog_ex u_unit).choose_spec.2
         have hu_mem : (u_unit : ZMod p) ∈ U2d := by
           refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, u_unit.ne_zero, ?_⟩
           have heqU : Units.mk0 (u_unit : ZMod p) u_unit.ne_zero = u_unit := Units.ext rfl
@@ -1137,9 +1144,9 @@ theorem jacobi_sum_coset_hitting
       -- Identify the TWO special indices in `Fin (2 * d)`:
       -- `j1_zero = 0` (`ψ = 1`) and `j1_inv = 2 * (d - j2.1)` (`ψ * χ = 1`)!
       let j1_zero : Fin (2 * d) := ⟨0, by omega⟩
-      let j1_inv : Fin (2 * d) := ⟨2 * (d - j2.1), by omega⟩
+      let j1_inv : Fin (2 * d) := ⟨2 * (d - j2.1), by have := j2.2; omega⟩
       have hj1_ne : j1_inv ≠ j1_zero := fun h => by
-        have := congrArg Fin.val h; dsimp [j1_inv, j1_zero] at this; omega
+        have := congrArg Fin.val h; have := j2.2; dsimp [j1_inv, j1_zero] at this; omega
       -- Bound `j1_zero` term by `1`!
       have hb0 : ‖mkChar d hd_dvd j2 c⁻¹ *
           ∑ u : ZMod p, extChar (mkChar (2 * d) h2d_dvd j1_zero) u *
@@ -1274,18 +1281,10 @@ theorem jacobi_sum_coset_hitting
           intro h1
           have hg1 : mkChar (2 * d) h2d_dvd j1 g * mkChar d hd_dvd j2 g = 1 := by
             simpa using congrArg (fun f : (ZMod p)ˣ →* ℂ => f g) h1
-          have hdlog_g : (hdlog_ex g).choose = 1 := by
-            have heq : g ^ (hdlog_ex g).choose = g ^ 1 := by simpa using (hdlog_ex g).choose_spec.2
-            have hlt := (hdlog_ex g).choose_spec.1
-            have hz : g ^ (((hdlog_ex g).choose : ℤ) - 1) = 1 := by
-              rw [zpow_sub, zpow_natCast, zpow_one, heq, mul_inv_cancel]
-            have hdvd := orderOf_dvd_of_zpow_eq_one hz
-            rw [hord_g] at hdvd
-            have hdiff0 : ((hdlog_ex g).choose : ℤ) - 1 = 0 := by
-              rcases hdvd with ⟨t, ht⟩
-              have ht0 : t = 0 := by nlinarith
-              omega
-            omega
+          have hdlog_g : (hdlog_ex g).choose = 1 :=
+            pow_inj_of_lt_orderOf (by rw [hord_g]; exact (hdlog_ex g).choose_spec.1)
+              (by rw [hord_g]; rcases h4d with ⟨k, hk⟩; have : 0 < k := by nlinarith; nlinarith)
+              (by simpa using (hdlog_ex g).choose_spec.2)
           change Complex.exp _ * Complex.exp _ = 1 at hg1
           rw [← Complex.exp_add, Complex.exp_eq_one_iff] at hg1
           rcases hg1 with ⟨n, hn⟩
@@ -1297,7 +1296,7 @@ theorem jacobi_sum_coset_hitting
               calc (2 * Real.pi * Complex.I) * (((j1.1 : ℂ) + 2 * (j2.1 : ℂ)) / (2 * (d : ℂ)))
                   = 2 * Real.pi * Complex.I * ((j1.1 * 1 : ℕ) : ℂ) / ((2 * d : ℕ) : ℂ) +
                     2 * Real.pi * Complex.I * ((j2.1 * 1 : ℕ) : ℂ) / (d : ℂ) := by
-                      push_cast; field_simp [hd0]; ring
+                      push_cast; field_simp [hd0]
                 _ = (n : ℂ) * (2 * Real.pi * Complex.I) := by simpa [hdlog_g] using hn
                 _ = (2 * Real.pi * Complex.I) * (n : ℂ) := by ring)
             exact (div_eq_iff (mul_ne_zero two_ne_zero hd0)).mp hmul
@@ -1307,7 +1306,9 @@ theorem jacobi_sum_coset_hitting
           -- Since `0 < j1.1 < 2d` and `0 < j2.1 < d`, `0 < j1.1 + 2 * j2.1 < 4d`, so `n = 1`!
           have hj1_pos : 0 < j1.1 := by
             by_contra h; exact hj1_ne_0 (Fin.ext (by omega))
-          have hn1 : n = 1 := by omega
+          have hj1_lt : j1.1 < 2 * d := j1.2
+          have hj2_lt : j2.1 < d := j2.2
+          have hn1 : n = 1 := by nlinarith
           exact hj1_ne_inv (Fin.ext (by dsimp [j1_inv]; omega))
         rw [norm_mul, char_norm_one, one_mul, sum_shift_eq_jacobiSum _ _ hδ0,
           norm_mul, norm_mul, extChar, dif_neg hδ0, char_norm_one,
@@ -1366,7 +1367,8 @@ theorem jacobi_sum_coset_hitting
       rw [heq_neg, norm_neg]
     have hp1 : (1 : ℕ) ≤ p := hp_prime.one_le
     have hnorm_p : ‖((p - 1 : ℕ) : ℂ)‖ = (p - 1 : ℝ) := by
-      simp [Nat.cast_sub hp1]
+      calc ‖((p - 1 : ℕ) : ℂ)‖ = ((p - 1 : ℕ) : ℝ) := by simp
+        _ = (p : ℝ) - 1 := by rw [Nat.cast_sub hp1, Nat.cast_one]
     rw [hnorm_p] at hnorm_eq
     linarith [herr_bound]
   -- Extract `u ∈ N_fin` and build `m ∈ H`, `h ∈ H` with `m² - δ = c * h`!
@@ -1397,15 +1399,17 @@ theorem index_d_frobenius_and_dihedral_factorization
     HasSubgroupPmpFactorization (Aff2 p (Tcyc p δ H)) p ∧
     HasSubgroupPmpFactorization (Aff2 p (Tdih p δ H)) p := by
   have hp_prime : Nat.Prime p := Fact.out
+  have hp2_le : 2 ≤ p := hp_prime.two_le
   have h4 : p % 4 = 1 := by
-    rcases h4d with ⟨k, hk⟩
-    have hp1 : 1 ≤ p := hp_prime.one_le
+    have h4' : 4 ∣ p - 1 := dvd_trans ⟨d, by ring⟩ h4d
+    rcases h4' with ⟨k, hk⟩
     omega
   have hp2 : p ≠ 2 := by omega
   -- Since `H.index = d` is odd, `u^2 ∈ H → u ∈ H`!
   have hodd_sq : ∀ u : (ZMod p)ˣ, u ^ 2 ∈ H → u ∈ H := by
     intro u hu2
     -- In the quotient group `(ZMod p)ˣ ⧸ H` of odd order `d`, `(↑u)^2 = 1` implies `↑u = 1`!
+    letI : Fintype ((ZMod p)ˣ ⧸ H) := Fintype.ofFinite _
     let q : (ZMod p)ˣ ⧸ H := (u : (ZMod p)ˣ ⧸ H)
     have hq2 : q ^ 2 = 1 := by
       rw [← QuotientGroup.mk_pow]; exact (QuotientGroup.eq_one_iff _).mpr hu2
@@ -1433,7 +1437,7 @@ theorem index_d_frobenius_and_dihedral_factorization
   apply norm_rook_gives_cyc_and_dih hp2 hδH.2 H ⟨δ, hδH⟩ z₀ hz₀_ns σ
   intro x
   have hnorm_eq : QExt.norm (⟨σ x - x * z₀.re, -x * z₀.im⟩ : QExt p δ) = σ x ^ 2 - δ * x ^ 2 := by
-    simp [QExt.norm, z₀]; ring
+    simp [QExt.norm, z₀]
   rw [hnorm_eq]
   exact hσ x
 
