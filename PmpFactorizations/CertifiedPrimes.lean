@@ -314,9 +314,8 @@ theorem norm_cert_gives_factorizations
       QExt.norm z₀ := by
     have hle : (δ * ((v * v) % p)) % p ≤ (u * u) % p + p := by
       have := Nat.mod_lt (δ * ((v * v) % p)) hp_pos; omega
-    rw [ZMod.natCast_mod, Nat.cast_sub hle, Nat.cast_add, ZMod.natCast_self, add_zero,
-      ZMod.natCast_mod, ZMod.natCast_mod, Nat.cast_mul, ZMod.natCast_mod, Nat.cast_mul, Nat.cast_mul]
-    simp [QExt.norm, z₀, sq]
+    simp only [ZMod.natCast_mod, Nat.cast_sub hle, Nat.cast_add, ZMod.natCast_self, add_zero,
+      Nat.cast_mul, QExt.norm, z₀, sq]
   have hz₀_ns : ¬ IsSquare (QExt.norm z₀) := by
     apply not_isSquare_of_euler hp2
     rw [← hn0_cast, ← powModFuel_cast p 12 _ ((p - 1) / 2) hexpE_lt, hn0E, hneg1]
@@ -330,18 +329,20 @@ theorem norm_cert_gives_factorizations
       q ≠ 0 ∧ powModFuel 12 q ((p - 1) / d) p = 1 := by
     intro x hx
     have hspec := allRangeFuel_spec 9 0 p _ hall (by omega) x (Nat.zero_le x) hx
-    simp only [Bool.and_eq_true, beq_iff_eq, bne_iff_ne, ne_eq] at hspec
+    simp only [Bool.and_eq_true, beq_iff_eq, bne_iff_ne, ne_eq, decide_eq_true_eq] at hspec
     exact ⟨hspec.1.1.1.1.1, hspec.1.1.1.1.2, hspec.1.1.1.2, hspec.1.1.2, hspec.1.2, hspec.2⟩
   -- Build bijection `σ : ZMod p ≃ ZMod p` from `fwd` and `inv`!
   let σ : ZMod p ≃ ZMod p :=
     { toFun := fun x => (getNat fwd x.val : ZMod p)
       invFun := fun y => (getNat inv y.val : ZMod p)
       left_inv := fun x => by
+        dsimp only
         have hx := hx_ok x.val (ZMod.val_lt x)
         have hval : ((getNat fwd x.val : ZMod p)).val = getNat fwd x.val :=
           ZMod.val_natCast_of_lt hx.1
         rw [hval, hx.2.2.1, ZMod.natCast_zmod_val]
       right_inv := fun y => by
+        dsimp only
         have hy := hx_ok y.val (ZMod.val_lt y)
         have hval : ((getNat inv y.val : ZMod p)).val = getNat inv y.val :=
           ZMod.val_natCast_of_lt hy.2.1
@@ -355,7 +356,10 @@ theorem norm_cert_gives_factorizations
   have hdiff_cast : (diff : ZMod p) = σ x - x * z₀.re := by
     have hle : (u * x.val) % p ≤ y + p := by
       have := Nat.mod_lt (u * x.val) hp_pos; omega
-    dsimp only [diff, y, σ, z₀]
+    have hσx : σ x = (y : ZMod p) := rfl
+    have hzre : z₀.re = (u : ZMod p) := rfl
+    rw [hσx, hzre]
+    dsimp only [diff]
     rw [ZMod.natCast_mod, Nat.cast_sub hle, Nat.cast_add, ZMod.natCast_self, add_zero,
       ZMod.natCast_mod, Nat.cast_mul, ZMod.natCast_zmod_val]
     ring
@@ -491,6 +495,30 @@ theorem cert_d3_p73 :
     HasSubgroupPmpFactorization (Aff2 73 (Tdih 73 (52 : ZMod 73) (indexSubgroup 73 3))) 73 :=
   norm_cert_gives_factorizations 73 3 52 0 1 (by decide) (by decide) certD3Fwd_73 certD3Inv_73 (by decide)
 
+private lemma mem_delta_13 : memNormNonSq (indexSubgroup 13 3) (8 : ZMod 13) :=
+  ⟨⟨Units.mk0 8 (by decide), rfl, by
+    show (Units.mk0 (8 : ZMod 13) (by decide)) ^ ((13 - 1) / 3) = 1
+    apply Units.ext; simpa [Units.val_pow_eq_pow_val] using (by decide : (8 : ZMod 13) ^ 4 = 1)⟩,
+   not_isSquare_of_euler (by decide) (by decide)⟩
+
+private lemma mem_delta_37 : memNormNonSq (indexSubgroup 37 3) (8 : ZMod 37) :=
+  ⟨⟨Units.mk0 8 (by decide), rfl, by
+    show (Units.mk0 (8 : ZMod 37) (by decide)) ^ ((37 - 1) / 3) = 1
+    apply Units.ext; simpa [Units.val_pow_eq_pow_val] using (by decide : (8 : ZMod 37) ^ 12 = 1)⟩,
+   not_isSquare_of_euler (by decide) (by decide)⟩
+
+private lemma mem_delta_61 : memNormNonSq (indexSubgroup 61 3) (8 : ZMod 61) :=
+  ⟨⟨Units.mk0 8 (by decide), rfl, by
+    show (Units.mk0 (8 : ZMod 61) (by decide)) ^ ((61 - 1) / 3) = 1
+    apply Units.ext; simpa [Units.val_pow_eq_pow_val] using (by decide : (8 : ZMod 61) ^ 20 = 1)⟩,
+   not_isSquare_of_euler (by decide) (by decide)⟩
+
+private lemma mem_delta_73 : memNormNonSq (indexSubgroup 73 3) (52 : ZMod 73) :=
+  ⟨⟨Units.mk0 52 (by decide), rfl, by
+    show (Units.mk0 (52 : ZMod 73) (by decide)) ^ ((73 - 1) / 3) = 1
+    apply Units.ext; simpa [Units.val_pow_eq_pow_val] using (by decide : (52 : ZMod 73) ^ 24 = 1)⟩,
+   not_isSquare_of_euler (by decide) (by decide)⟩
+
 /-- **COMPLETE INDEX-3 THEOREM (ALL PRIMES `p ≡ 1 (mod 12)`, ZERO EXCEPTIONS!)**:
 For EVERY prime `p` with `p % 12 = 1`, there exists a non-square `δ ∈ indexSubgroup p 3`
 such that BOTH the index-3 transitive Frobenius group `Aff2 p (Tcyc p δ (indexSubgroup p 3))`
@@ -525,18 +553,10 @@ theorem all_primes_1_mod_12_index3 (p : ℕ) [Fact p.Prime] (h12 : p % 12 = 1) :
       have hle : p ≤ 73 := by omega
       interval_cases p <;> first | omega | (exfalso; exact absurd hp_prime (by norm_num))
     rcases hcases with rfl | rfl | rfl | rfl
-    · refine ⟨(8 : ZMod 13), ?_, cert_sylow_p13⟩
-      refine ⟨⟨Units.mk0 8 (by decide), rfl, by apply Units.ext; decide⟩,
-        not_isSquare_of_euler (by decide) (by decide)⟩
-    · refine ⟨(8 : ZMod 37), ?_, cert_d3_p37⟩
-      refine ⟨⟨Units.mk0 8 (by decide), rfl, by apply Units.ext; decide⟩,
-        not_isSquare_of_euler (by decide) (by decide)⟩
-    · refine ⟨(8 : ZMod 61), ?_, cert_d3_p61⟩
-      refine ⟨⟨Units.mk0 8 (by decide), rfl, by apply Units.ext; decide⟩,
-        not_isSquare_of_euler (by decide) (by decide)⟩
-    · refine ⟨(52 : ZMod 73), ?_, cert_d3_p73⟩
-      refine ⟨⟨Units.mk0 52 (by decide), rfl, by apply Units.ext; decide⟩,
-        not_isSquare_of_euler (by decide) (by decide)⟩
+    · exact ⟨(8 : ZMod 13), mem_delta_13, cert_sylow_p13⟩
+    · exact ⟨(8 : ZMod 37), mem_delta_37, cert_d3_p37⟩
+    · exact ⟨(8 : ZMod 61), mem_delta_61, cert_d3_p61⟩
+    · exact ⟨(52 : ZMod 73), mem_delta_73, cert_d3_p73⟩
 
 /-- **COMPLETE PROTH-3 CLOSURE (`p = 3 · 2^a + 1`, `a ≥ 2`)**:
 For EVERY prime of the form `p = 3 * 2^a + 1` (`a ≥ 2`), both minimal transitive
@@ -560,25 +580,35 @@ theorem all_proth3_primes_factorization (a : ℕ) (ha : 2 ≤ a)
 
 instance : Fact (Nat.Prime 641) := ⟨by norm_num⟩
 
+private lemma mem_delta_41 : memNormNonSq (indexSubgroup 41 5) (27 : ZMod 41) :=
+  ⟨⟨Units.mk0 27 (by decide), rfl, by
+    show (Units.mk0 (27 : ZMod 41) (by decide)) ^ ((41 - 1) / 5) = 1
+    apply Units.ext; simpa [Units.val_pow_eq_pow_val] using (by decide : (27 : ZMod 41) ^ 8 = 1)⟩,
+   not_isSquare_of_euler (by decide) (by decide)⟩
+
+private lemma mem_delta_641 : memNormNonSq (indexSubgroup 641 5) (243 : ZMod 641) := by
+  have hδ_euler : (243 : ZMod 641) ^ ((641 - 1) / 2) = -1 := by
+    have h := powModFuel_cast 641 12 243 320 (by decide)
+    have hval : powModFuel 12 243 320 641 = 640 := by decide
+    have h640 : ((640 : ℕ) : ZMod 641) = -1 := by decide
+    rw [hval, h640] at h
+    exact h.symm
+  have hδ_pow : (243 : ZMod 641) ^ ((641 - 1) / 5) = 1 := by
+    have h := powModFuel_cast 641 12 243 128 (by decide)
+    have hval : powModFuel 12 243 128 641 = 1 := by decide
+    rw [hval] at h; simpa using h.symm
+  exact ⟨⟨Units.mk0 243 (by decide), rfl, by
+    show (Units.mk0 (243 : ZMod 641) (by decide)) ^ ((641 - 1) / 5) = 1
+    apply Units.ext; simpa [Units.val_pow_eq_pow_val] using hδ_pow⟩,
+    not_isSquare_of_euler (by decide) hδ_euler⟩
+
 /-- 5-element coset-scaling witness for `p = 641 = 5 · 2^7 + 1` (`δ = 243`, `g = 3`):
 `m ∈ {31, 2, 1, 10, 4} ⊆ H₂` hits all 5 cosets of `H₂ = indexSubgroup 641 5`! -/
 theorem cert_proth5_p641 :
     HasSubgroupPmpFactorization (Aff2 641 (Tcyc 641 (243 : ZMod 641) (indexSubgroup 641 5))) 641 ∧
     HasSubgroupPmpFactorization (Aff2 641 (Tdih 641 (243 : ZMod 641) (indexSubgroup 641 5))) 641 := by
-  have hδ_euler : (243 : ZMod 641) ^ ((641 - 1) / 2) = -1 := by
-    have h := powModFuel_cast 641 12 243 320 (by decide)
-    have hval : powModFuel 12 243 320 641 = 640 := by decide
-    rw [hval] at h
-    simpa using h.symm
-  have hδ_ns : ¬ IsSquare (243 : ZMod 641) := not_isSquare_of_euler (by decide) hδ_euler
-  have hδ_pow : (243 : ZMod 641) ^ ((641 - 1) / 5) = 1 := by
-    have h := powModFuel_cast 641 12 243 128 (by decide)
-    have hval : powModFuel 12 243 128 641 = 1 := by decide
-    rw [hval] at h; simpa using h.symm
-  have hδH : memNormNonSq (indexSubgroup 641 5) (243 : ZMod 641) :=
-    ⟨⟨Units.mk0 243 (by decide), rfl, by
-      show (Units.mk0 243 (by decide)) ^ 128 = 1
-      apply Units.ext; simpa [Units.val_pow_eq_pow_val] using hδ_pow⟩, hδ_ns⟩
+  have hδH : memNormNonSq (indexSubgroup 641 5) (243 : ZMod 641) := mem_delta_641
+  have hδ_ns : ¬ IsSquare (243 : ZMod 641) := hδH.2
   -- Every `u : (ZMod 641)ˣ` has `(u^128)^5 = 1`, so `u^128 ∈ {1, 3^128, 3^256, 3^384, 3^512}`!
   -- Check our 5 witnesses `m_0 = 31, m_1 = 2, m_2 = 1, m_3 = 10, m_4 = 4` all lie in `H`
   -- and their values `q_r = m_r^2 - 243` have `q_r ^ 128` hitting all 5 fifth roots of unity in `ZMod 641`!
@@ -592,7 +622,7 @@ theorem cert_proth5_p641 :
       rw [← pow_mul, show 128 * 5 = 640 by norm_num]
       apply Units.ext; simpa [Units.val_pow_eq_pow_val] using ZMod.pow_card_sub_one_eq_one u.ne_zero
     calc u ^ 128 = ((u ^ 128) ^ 2) ^ 2 * (u ^ 128) := by rw [h2, one_pow, one_mul]
-      _ = (u ^ 128) ^ 5 := by ring
+      _ = (u ^ 128) ^ 5 := by rw [← pow_mul, show 2 * 2 = 4 by rfl, ← pow_succ]
       _ = 1 := h5
   -- Prove `hhit` directly by checking that for ANY `c : (ZMod 641)ˣ`, `c^128` equals one of the
   -- 5 values `(m_r^2 - 243)^128` (computed via `powModFuel 12`), because `X^5 - 1` has at most 5 roots in `ZMod 641`!
@@ -612,17 +642,18 @@ theorem cert_proth5_p641 :
           (z - ((1 ^ 2 - 243 : ZMod 641) ^ 128)) *
           (z - ((10 ^ 2 - 243 : ZMod 641) ^ 128)) *
           (z - ((4 ^ 2 - 243 : ZMod 641) ^ 128)) = z ^ 5 - 1 := by
+        intro z
         -- Compute each 128th power by `powModFuel 12`!
         have hr0 : ((31 ^ 2 - 243 : ZMod 641) ^ 128) = ((powModFuel 12 ((31 * 31 + 641 - 243) % 641) 128 641 : ℕ) : ZMod 641) := by
-          rw [powModFuel_cast 641 12 _ 128 (by decide)]; congr 1; decide
+          rw [powModFuel_cast 641 12 _ 128 (by decide)]; exact congrArg (· ^ 128) (by decide)
         have hr1 : ((2 ^ 2 - 243 : ZMod 641) ^ 128) = ((powModFuel 12 ((2 * 2 + 641 - 243) % 641) 128 641 : ℕ) : ZMod 641) := by
-          rw [powModFuel_cast 641 12 _ 128 (by decide)]; congr 1; decide
+          rw [powModFuel_cast 641 12 _ 128 (by decide)]; exact congrArg (· ^ 128) (by decide)
         have hr2 : ((1 ^ 2 - 243 : ZMod 641) ^ 128) = ((powModFuel 12 ((1 * 1 + 641 - 243) % 641) 128 641 : ℕ) : ZMod 641) := by
-          rw [powModFuel_cast 641 12 _ 128 (by decide)]; congr 1; decide
+          rw [powModFuel_cast 641 12 _ 128 (by decide)]; exact congrArg (· ^ 128) (by decide)
         have hr3 : ((10 ^ 2 - 243 : ZMod 641) ^ 128) = ((powModFuel 12 ((10 * 10 + 641 - 243) % 641) 128 641 : ℕ) : ZMod 641) := by
-          rw [powModFuel_cast 641 12 _ 128 (by decide)]; congr 1; decide
+          rw [powModFuel_cast 641 12 _ 128 (by decide)]; exact congrArg (· ^ 128) (by decide)
         have hr4 : ((4 ^ 2 - 243 : ZMod 641) ^ 128) = ((powModFuel 12 ((4 * 4 + 641 - 243) % 641) 128 641 : ℕ) : ZMod 641) := by
-          rw [powModFuel_cast 641 12 _ 128 (by decide)]; congr 1; decide
+          rw [powModFuel_cast 641 12 _ 128 (by decide)]; exact congrArg (· ^ 128) (by decide)
         rw [hr0, hr1, hr2, hr3, hr4]
         -- Now all 5 constants are concrete naturals mod 641! Reduce by `norm_num` / `ring`!
         have hv0 : powModFuel 12 ((31 * 31 + 641 - 243) % 641) 128 641 = 1 := by decide
@@ -631,6 +662,7 @@ theorem cert_proth5_p641 :
         have hv3 : powModFuel 12 ((10 * 10 + 641 - 243) % 641) 128 641 = 472 := by decide
         have hv4 : powModFuel 12 ((4 * 4 + 641 - 243) % 641) 128 641 = 562 := by decide
         rw [hv0, hv1, hv2, hv3, hv4]
+        simp only [Nat.cast_one, Nat.cast_ofNat]
         -- Polynomial identity in `ZMod 641`: `(z - r0)(z - r1)(z - r2)(z - r3)(z - r4) = z^5 - 1`!
         have he1 : ((1 : ZMod 641) + 357 + 531 + 472 + 562) = 0 := by decide
         -- Expand directly: in `ZMod 641`, `ring` + elementary coefficient checks!
@@ -650,7 +682,12 @@ theorem cert_proth5_p641 :
       have h0 := hfac z
       rw [hz, sub_self] at h0
       simp only [mul_eq_zero, sub_eq_zero] at h0
-      tauto
+      rcases h0 with (((h | h) | h) | h) | h
+      · exact Or.inl h
+      · exact Or.inr (Or.inl h)
+      · exact Or.inr (Or.inr (Or.inl h))
+      · exact Or.inr (Or.inr (Or.inr (Or.inl h)))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr h)))
     intro c
     have hc5 : ((c : ZMod 641) ^ 128) ^ 5 = 1 := by
       rw [← pow_mul, show 128 * 5 = 640 by norm_num]
@@ -676,8 +713,10 @@ theorem cert_proth5_p641 :
         simpa [m, Units.val_pow_eq_pow_val] using hp'.symm
       · show h ^ 128 = 1
         apply Units.ext
-        have h1 : ((c⁻¹ * q) ^ 128 : (ZMod 641)ˣ).val = ((c : ZMod 641) ^ 128)⁻¹ * ((q : ZMod 641) ^ 128) := by
-          simp [Units.val_pow_eq_pow_val, inv_pow]
+        have h1 : (((c⁻¹ * q) ^ 128 : (ZMod 641)ˣ) : ZMod 641) =
+            ((c : ZMod 641) ^ 128)⁻¹ * ((q : ZMod 641) ^ 128) := by
+          rw [Units.val_pow_eq_pow_val, Units.val_mul, Units.val_inv_eq_inv_val, mul_pow, inv_pow]
+        change (((c⁻¹ * q) ^ 128 : (ZMod 641)ˣ) : ZMod 641) = (1 : ZMod 641)
         rw [h1, hceq]
         have hne : ((m_nat : ZMod 641) ^ 2 - 243) ^ 128 ≠ 0 := pow_ne_zero 128 hq0
         simpa [q] using inv_mul_cancel₀ hne
@@ -698,7 +737,7 @@ theorem cert_proth5_p641 :
   apply norm_rook_gives_cyc_and_dih (by decide) hδ_ns (indexSubgroup 641 5) ⟨243, hδH⟩ z₀ hz₀_ns σ
   intro x
   have hnorm_eq : QExt.norm (⟨σ x - x * z₀.re, -x * z₀.im⟩ : QExt 641 (243 : ZMod 641)) =
-      σ x ^ 2 - 243 * x ^ 2 := by simp [QExt.norm, z₀]; ring
+      σ x ^ 2 - 243 * x ^ 2 := by simp [QExt.norm, z₀]
   rw [hnorm_eq]; exact hσ x
 
 /-- **COMPLETE PROTH-5 CLOSURE (`p = 5 · 2^a + 1`, `a ≥ 2`)**:
@@ -743,24 +782,10 @@ theorem all_proth5_primes_factorization (a : ℕ) (ha : 2 ≤ a)
     rcases ha_cases with rfl | rfl
     · have hp41 : p = 41 := by omega
       subst hp41
-      refine ⟨(27 : ZMod 41), ?_, cert_sylow_p41⟩
-      refine ⟨⟨Units.mk0 27 (by decide), rfl, by apply Units.ext; decide⟩,
-        not_isSquare_of_euler (by decide) (by decide)⟩
+      exact ⟨(27 : ZMod 41), mem_delta_41, cert_sylow_p41⟩
     · have hp641 : p = 641 := by omega
       subst hp641
-      refine ⟨(243 : ZMod 641), ?_, cert_proth5_p641⟩
-      have hδ_euler : (243 : ZMod 641) ^ ((641 - 1) / 2) = -1 := by
-        have h := powModFuel_cast 641 12 243 320 (by decide)
-        have hval : powModFuel 12 243 320 641 = 640 := by decide
-        rw [hval] at h; simpa using h.symm
-      have hδ_pow : (243 : ZMod 641) ^ ((641 - 1) / 5) = 1 := by
-        have h := powModFuel_cast 641 12 243 128 (by decide)
-        have hval : powModFuel 12 243 128 641 = 1 := by decide
-        rw [hval] at h; simpa using h.symm
-      exact ⟨⟨Units.mk0 243 (by decide), rfl, by
-        show (Units.mk0 243 (by decide)) ^ 128 = 1
-        apply Units.ext; simpa [Units.val_pow_eq_pow_val] using hδ_pow⟩,
-        not_isSquare_of_euler (by decide) hδ_euler⟩
+      exact ⟨(243 : ZMod 641), mem_delta_641, cert_proth5_p641⟩
 
 /-!
 ## Section 4: Kabenyuk's 2021 Question #1 (`p = 7, Q_16`) and `C_16` (Order 784)
@@ -773,11 +798,21 @@ def gl7 (a b c d : ZMod 7) (hdet : a * d - b * c ≠ 0) : GL2 7 where
   val := !![a, b; c, d]
   inv := let invd := (a * d - b * c)⁻¹; !![d * invd, -b * invd; -c * invd, a * invd]
   val_inv := by
+    have hinv : (a * d - b * c) * (a * d - b * c)⁻¹ = 1 := mul_inv_cancel₀ hdet
     ext i j; fin_cases i <;> fin_cases j <;>
-      simp [Matrix.mul_apply, Fin.sum_univ_two] <;> field_simp [hdet] <;> ring
+      simp [Matrix.mul_apply, Fin.sum_univ_two]
+    · linear_combination hinv
+    · ring
+    · ring
+    · linear_combination hinv
   inv_val := by
+    have hinv : (a * d - b * c) * (a * d - b * c)⁻¹ = 1 := mul_inv_cancel₀ hdet
     ext i j; fin_cases i <;> fin_cases j <;>
-      simp [Matrix.mul_apply, Fin.sum_univ_two] <;> field_simp [hdet] <;> ring
+      simp [Matrix.mul_apply, Fin.sum_univ_two]
+    · linear_combination hinv
+    · ring
+    · ring
+    · linear_combination hinv
 
 /-- Fast `ℕ`-quadruple representation of `2×2` matrices over `ZMod 7` for sub-millisecond kernel checks. -/
 abbrev Quad7 := ℕ × ℕ × ℕ × ℕ
@@ -871,6 +906,9 @@ def grp_Q16 : Subgroup (GL2 7) where
         _ = M' := by simp
     rw [heq, hM'q]; exact hq'
 
+instance : DecidablePred (· ∈ grp_Q16) := fun g =>
+  inferInstanceAs (Decidable (toQuad7 (g : Matrix (Fin 2) (Fin 2) (ZMod 7)) ∈ list_Q16))
+
 theorem cert_p7_Q16 : HasSubgroupPmpFactorization (Aff2 7 grp_Q16) 7 := by
   let S : Subgroup grp_Q16 :=
     { carrier := { g | toQuad7 (g.1 : Matrix (Fin 2) (Fin 2) (ZMod 7)) ∈ listS_Q16 }
@@ -910,14 +948,18 @@ theorem cert_p7_Q16 : HasSubgroupPmpFactorization (Aff2 7 grp_Q16) 7 := by
       e₁ := ![1, 0]
       coord₀ := fun v => v 1 * (5 : ZMod 7)
       coord₁ := fun v => v 0 - v 1 * (5 : ZMod 7) * (1 : ZMod 7)
-      decomp := fun v => by ext i; fin_cases i <;> simp <;> ring
+      decomp := fun v => by
+        ext i; fin_cases i
+        · simp; ring
+        · simp [mul_assoc, show (5 : ZMod 7) * (3 : ZMod 7) = 1 by decide]
       unique := fun a b h => by
         have h0 := congrFun h 0; have h1 := congrFun h 1
-        simp at h0 h1
+        simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply,
+          Matrix.cons_val_zero, Matrix.cons_val_one, mul_zero, add_zero, mul_one] at h0 h1
         have ha : a = 0 := by
-          have : a * (3 : ZMod 7) * (5 : ZMod 7) = 0 := by rw [h1]; ring
+          have : a * (3 : ZMod 7) * (5 : ZMod 7) = 0 := by rw [h1, zero_mul]
           simpa [mul_assoc, show (3 : ZMod 7) * (5 : ZMod 7) = 1 by decide] using this
-        rw [ha] at h0; simp at h0; exact ⟨ha, h0⟩ }
+        rw [ha, zero_add] at h0; exact ⟨ha, h0⟩ }
   let D : Index2Data 7 grp_Q16 :=
     { S := S
       decS := fun g => inferInstanceAs (Decidable (toQuad7 (g.1 : Matrix (Fin 2) (Fin 2) (ZMod 7)) ∈ listS_Q16))
@@ -1025,6 +1067,9 @@ def grp_C16 : Subgroup (GL2 7) where
         _ = M' := by simp
     rw [heq, hM'q]; exact hq'
 
+instance : DecidablePred (· ∈ grp_C16) := fun g =>
+  inferInstanceAs (Decidable (toQuad7 (g : Matrix (Fin 2) (Fin 2) (ZMod 7)) ∈ list_C16))
+
 theorem cert_p7_C16 : HasSubgroupPmpFactorization (Aff2 7 grp_C16) 7 := by
   let S : Subgroup grp_C16 :=
     { carrier := { g | toQuad7 (g.1 : Matrix (Fin 2) (Fin 2) (ZMod 7)) ∈ listS_C16 }
@@ -1064,14 +1109,18 @@ theorem cert_p7_C16 : HasSubgroupPmpFactorization (Aff2 7 grp_C16) 7 := by
       e₁ := ![1, 0]
       coord₀ := fun v => v 1 * (3 : ZMod 7)
       coord₁ := fun v => v 0 - v 1 * (3 : ZMod 7) * (3 : ZMod 7)
-      decomp := fun v => by ext i; fin_cases i <;> simp <;> ring
+      decomp := fun v => by
+        ext i; fin_cases i
+        · simp; ring
+        · simp [mul_assoc, show (3 : ZMod 7) * (5 : ZMod 7) = 1 by decide]
       unique := fun a b h => by
         have h0 := congrFun h 0; have h1 := congrFun h 1
-        simp at h0 h1
+        simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply,
+          Matrix.cons_val_zero, Matrix.cons_val_one, mul_zero, add_zero, mul_one] at h0 h1
         have ha : a = 0 := by
-          have : a * (5 : ZMod 7) * (3 : ZMod 7) = 0 := by rw [h1]; ring
+          have : a * (5 : ZMod 7) * (3 : ZMod 7) = 0 := by rw [h1, zero_mul]
           simpa [mul_assoc, show (5 : ZMod 7) * (3 : ZMod 7) = 1 by decide] using this
-        rw [ha] at h0; simp at h0; exact ⟨ha, h0⟩ }
+        rw [ha, zero_mul, zero_add] at h0; exact ⟨ha, h0⟩ }
   let D : Index2Data 7 grp_C16 :=
     { S := S
       decS := fun g => inferInstanceAs (Decidable (toQuad7 (g.1 : Matrix (Fin 2) (Fin 2) (ZMod 7)) ∈ listS_C16))
