@@ -175,7 +175,7 @@ theorem coset_scaling_rook_placement
           Units.ext (by simpa using hfx)
         rw [hu_eq, QuotientGroup.eq]
         have hval : (mCoset (Units.mk0 x hx0 : (ZMod p)ˣ ⧸ H) * Units.mk0 x hx0)⁻¹ *
-            Units.mk0 x hx0 = (mCoset _)⁻¹ := by
+            Units.mk0 x hx0 = (mCoset (Units.mk0 x hx0 : (ZMod p)ˣ ⧸ H))⁻¹ := by
           rw [mul_inv, mul_assoc, inv_mul_cancel, mul_one]
         rw [hval]; exact H.inv_mem (hmCoset_H _)
     by_cases h1 : x1 = 0
@@ -1112,7 +1112,8 @@ theorem jacobi_sum_coset_hitting
           rw [← Nat.mul_div_cancel' h1, ← Nat.mul_div_cancel' h2, heq]
         have hu_eq : Units.mk0 u1 (Finset.mem_filter.mp hu1).2.choose =
             Units.mk0 u2 (Finset.mem_filter.mp hu2).2.choose := by
-          rw [← (hdlog_ex _).choose_spec.2, ← (hdlog_ex _).choose_spec.2, hk]
+          rw [← (hdlog_ex (Units.mk0 u1 (Finset.mem_filter.mp hu1).2.choose)).choose_spec.2,
+              ← (hdlog_ex (Units.mk0 u2 (Finset.mem_filter.mp hu2).2.choose)).choose_spec.2, hk]
         exact congrArg Units.val hu_eq
       · intro q hq
         have hqlt := Finset.mem_range.mp hq
@@ -1128,7 +1129,8 @@ theorem jacobi_sum_coset_hitting
           have heqU : Units.mk0 (u_unit : ZMod p) u_unit.ne_zero = u_unit := Units.ext rfl
           rw [heqU, hdu]; exact ⟨q, rfl⟩
         refine ⟨(u_unit : ZMod p), hu_mem, ?_⟩
-        have heqU : Units.mk0 (u_unit : ZMod p) _ = u_unit := Units.ext rfl
+        have heqU : Units.mk0 (u_unit : ZMod p) (Finset.mem_filter.mp hu_mem).2.choose = u_unit :=
+          Units.ext rfl
         rw [heqU, hdu, Nat.mul_div_cancel_left q h2dpos]
     rw [hsum_U, hU2d_card]
     norm_cast
